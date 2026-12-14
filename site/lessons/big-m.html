@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Big-M 與二元變數的邏輯限制｜OPTIMIZER</title>
+<meta name="theme-color" content="#f5f5ed">
+<link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../index.html">OPTIMIZER</a>
+  <nav><a href="../index.html#outline">課程</a><a href="#player">動畫</a><a href="#exercises">練習</a><a href="#code">程式</a><a href="#showcase">展示</a></nav>
+</header>
+
+<main class="wrap">
+  <div class="lesson-head">
+    <div class="crumb">階段 2 · LP / MILP 建模與 Solver · 第 3 課</div>
+    <h1>Big-M 與二元變數的邏輯限制</h1>
+    <p>工廠的決策常是「要不要」：要不要開機、要不要生產、誰先做。用二元變數 y 加上 Big-M，把這些「如果…就…」寫成線性限制，再看懂 M 為什麼要取最緊的上界，最後用 gurobipy 驗證。</p>
+    <div class="toc"><a href="#player">① 分步動畫（10 步）</a><a href="#exercises">② 練習 3 題</a><a href="#code">③ 用 Solver 驗證</a><a href="#showcase">④ 像專家一樣展示</a></div>
+  </div>
+
+  <div class="player" id="player"></div>
+
+  <section class="block" id="exercises">
+    <h2>練習</h2>
+    <p class="lead">答案以數字作答，系統自動檢查（對應 notebook 裡的 <code>assert</code>）。可以回到上方第 4、6 步的滑桿驗證你的推論。</p>
+
+    <div class="card" data-ex="e1">
+      <div class="lvl">基礎</div>
+      <h3>產品 A 與 B 最多只能生產其中一種</h3>
+      <p>A 每件賺 4 千元、最多 6 件；B 每件賺 3 千元、最多 9 件。兩者共用模具，只能選一種生產：<code>x_A ≤ 6 y_A</code>、<code>x_B ≤ 9 y_B</code>、<code>y_A + y_B ≤ 1</code>。最大利潤是多少（千元）？</p>
+      <div class="answer-row"><input type="number" step="any" placeholder="z = ?"><button>檢查</button><span class="msg"></span></div>
+      <details><summary>提示</summary>y 只有三種組合：(0, 0)、(1, 0)、(0, 1)。每種組合下 x 取多少最好？在 notebook 裡用 <code>assert min(xA.X, xB.X) == 0</code> 檢查至少一個產量為 0。</details>
+    </div>
+
+    <div class="card" data-ex="e2">
+      <div class="lvl">應用</div>
+      <h3>M 放大之後，LP 鬆弛上界變成多少</h3>
+      <p>單一機台：每件賺 5 千元，開機固定成本 20 千元，產能 8 件，<code>max 5x − 20y</code>。真正的最佳利潤是 20。如果有人把限制寫成 <code>x ≤ 20y</code>（M = 20），LP 鬆弛（把 y 放寬成 0 到 1 的實數）給出的上界是多少？</p>
+      <div class="answer-row"><input type="number" step="any" placeholder="上界 = ?"><button>檢查</button><span class="msg"></span></div>
+      <details><summary>提示</summary>鬆弛後 x 仍然做滿 8 件，y 只要滿足 <code>8 ≤ 20y</code> 就好，所以 y = 8/20。代入目標函數。</details>
+    </div>
+
+    <div class="card" data-ex="e3">
+      <div class="lvl">延伸</div>
+      <h3>固定成本多高，只開一台反而比較便宜</h3>
+      <p>回到範例 1 的三台機台（需求 10 件）。每台的開機固定成本都是 f。f 至少要多少（千元），「只開 M3」的總成本才會小於或等於「開 M1 + M2」？</p>
+      <div class="answer-row"><input type="number" step="any" placeholder="f = ?"><button>檢查</button><span class="msg"></span></div>
+      <details><summary>提示</summary>開 M1 + M2：變動成本 6×2 + 4×3，加上 2f。只開 M3：變動成本 10×5，加上 f。解不等式，再用第 4 步的滑桿驗證開機台數在哪裡從 2 變 1。</details>
+    </div>
+  </section>
+
+  <section class="block" id="code">
+    <h2>用 Solver 驗證</h2>
+    <p class="lead">同一個機台啟用模型用 gurobipy 寫：先確認開機決策和動畫一致，再比較 M 取產能與 M 取 1000 時，LP 鬆弛下界差多少。</p>
+<pre><code>import gurobipy as gp
+from gurobipy import GRB
+
+D = 10                                   # 本週需求（件）
+cap  = {"M1": 6, "M2": 6, "M3": 10}      # 產能（件）
+cost = {"M1": 2, "M2": 3, "M3": 5}       # 單位變動成本（千元）
+
+def build(f, M=None):
+    m = gp.Model("machine_on")
+    m.Params.OutputFlag = 0
+    x = m.addVars(cap, name="x")                     # 各機台產量
+    y = m.addVars(cap, vtype=GRB.BINARY, name="y")   # 1 = 開機
+    m.setObjective(gp.quicksum(f * y[k] + cost[k] * x[k] for k in cap), GRB.MINIMIZE)
+    m.addConstr(x.sum() == D, name="需求")
+    for k in cap:
+        m.addConstr(x[k] &lt;= cap[k], name=f"產能_{k}")
+        m.addConstr(x[k] &lt;= (M or cap[k]) * y[k], name=f"BigM_{k}")  # 沒開機就不能生產
+    return m, x, y
+
+for f in (10, 30):
+    m, x, y = build(f)
+    m.optimize()
+    on = [k for k in cap if y[k].X &gt; 0.5]
+    print(f"f = {f}: 總成本 {m.ObjVal:.0f}, 開機 {on}, 產量 {[round(x[k].X) for k in on]}")
+
+for M in (None, 1000):
+    m, _, _ = build(30, M)
+    m.optimize(); mip = m.ObjVal
+    r = m.relax(); r.Params.OutputFlag = 0; r.optimize()
+    print(f"M = {M or '產能'}: MIP {mip:.0f}, LP 鬆弛 {r.ObjVal:.1f}, 差距 {(mip - r.ObjVal) / mip:.0%}")</code></pre>
+    <div class="out-label">輸出（Gurobi 13.0）</div>
+<pre><code>f = 10: 總成本 44, 開機 ['M1', 'M2'], 產量 [6, 4]
+f = 30: 總成本 80, 開機 ['M3'], 產量 [10]
+M = 產能: MIP 80, LP 鬆弛 74.0, 差距 8%
+M = 1000: MIP 80, LP 鬆弛 24.3, 差距 70%</code></pre>
+    <table class="data">
+      <tr><th>結果</th><th>數字</th><th>業務解讀</th></tr>
+      <tr><td>開機固定成本 10 千元</td><td>開 M1、M2，總成本 44</td><td>固定成本低時，多開一台便宜機台划算</td></tr>
+      <tr><td>開機固定成本 30 千元</td><td>只開 M3，總成本 80</td><td>固定成本高時，集中到一台大機台，即使單位成本較貴</td></tr>
+      <tr><td>M = 產能</td><td>鬆弛差距 8%</td><td>下界很接近真解，Branch and Bound 很快就能證明最佳</td></tr>
+      <tr><td>M = 1000</td><td>鬆弛差距 70%</td><td>答案一樣，但下界很鬆，模型一大就會慢很多甚至解不完</td></tr>
+    </table>
+    <p>另一種寫法是 Gurobi 的指示限制：把 <code>BigM_{k}</code> 換成 <code>m.addGenConstrIndicator(y[k], False, x[k] == 0)</code>，意思是「y = 0 時 x 必須是 0」，不用自己挑 M，目標值同樣是 80。沒有 Gurobi 授權時，pip 版的 gurobipy 內建限制規模的授權，這一課的模型可以直接跑；也可以改用 HiGHS（<code>pip install highspy</code>）或 OR-Tools 的 CP-SAT。</p>
+  </section>
+
+  <section class="block" id="showcase">
+    <h2>像專家一樣展示</h2>
+    <p class="lead">同一個結果，兩種講法。框架是「問題、模型、結果、取捨」，第一句就講數字。</p>
+    <div class="two-col compare">
+      <div class="card bad"><div class="lvl">新手版</div><p>我用 Big-M 法建了一個 MILP，有 3 個二元變數，M 設成 1000，Gurobi 跑出 optimal，總成本 80，y3 = 1。</p><p style="color:var(--muted);font-size:14px">問題：沒說 y3 代表什麼決策，也沒交代 M 為什麼是 1000，面試官會直接追問這個 M。</p></div>
+      <div class="card good"><div class="lvl">專家版</div><p>開機固定成本 30 千元時，最便宜的做法是只開 M3 生產 10 件，週成本 80 千元。（結果）每台機台用一個「開或不開」的變數，限制產量不能超過「開機 × 產能」。（模型）M 我取各機台的產能而不是一個大數，LP 下界和真解只差 8%，取 1000 會差到 70%，模型放大後求解時間差很多。（模型品質）固定成本低於 26 千元時，改開 M1 加 M2 比較便宜，所以這個決策要隨換線成本一起更新。（取捨）</p></div>
+    </div>
+
+    <div class="card">
+      <h3>你的 5 句說明（展示練習）</h3>
+      <ol>
+        <li><b>結果</b>：開哪幾台、總成本多少？</li>
+        <li><b>問題</b>：這是誰的什麼「要不要」決策？</li>
+        <li><b>模型</b>：二元變數代表什麼，Big-M 限制用業務語言怎麼說？</li>
+        <li><b>模型品質</b>：M 怎麼取的，LP 鬆弛差距多少？</li>
+        <li><b>取捨</b>：固定成本或需求變到多少，決策會換？</li>
+      </ol>
+    </div>
+
+    <div class="card">
+      <h3>程式架構：M 從資料算出來，不寫死在模型裡</h3>
+      <p>面試官最常問的是「你的 M 怎麼來的」。好的答案是：M 由資料推導（產能、加工時間總和），寫在一個函式裡，並且有測試檢查它不會誤殺可行解。</p>
+<pre><code>src/aps/planning/machine_on.py
+    @dataclass MachineData         # 機台、產能、變動成本、開機固定成本（從 DB 或 CSV 讀進來）
+    big_m(data, k) -> float        # 每個限制各自算最緊的 M：產能、或加工時間總和
+    build_model(data) -> Model     # 一條 Big-M 限制對應 formulation.md 一行
+    solve(model) -> Result         # 開機清單、產量、目標值、LP 鬆弛差距
+    report(result) -> DataFrame    # 給人看的表，欄位用業務名稱
+tests/test_machine_on.py           # 獨立檢查：y = 0 的機台產量一定是 0；M 不小於任何可行解需要的值
+docs/formulation.md                # 符號表、每個 M 的推導依據
+portfolio/big-m.gif                # 這一課的成果動畫：M 變大，鬆弛區變扁</code></pre>
+    </div>
+  </section>
+</main>
+
+<footer><div class="wrap"><a href="../index.html">← 回到課程大綱</a>　·　下一課：Branch and Bound 上下界收斂（建置中）</div></footer>
+
+<script src="../js/course.js"></script>
+<script src="../js/player.js"></script>
+<script src="../js/bigm.js"></script>
+<script>
+const ACC = "#e4572e";
+// 單一機台的鬆弛示範：每件賺 5、開機固定成本 20、產能 8。max 5x − 20y，鬆弛上界 = 40 − 160/M。
+const CAP = 8, relaxBound = M => 5 * CAP - 20 * CAP / M;
+
+const steps = [
+  {
+    kind: "情境", title: "這週要開哪幾台機台？",
+    html: `<p>本週要生產 <b>10</b> 件，有三台機台可以用。每台有產能上限、每件的變動成本，還有一筆<b>開機固定成本</b>（換線、暖機、排人）。</p>
+      <p>M1、M2 便宜但小台，M3 大台但每件比較貴。開兩台要付兩次固定成本，只開 M3 只付一次。</p>
+      <p>這種「要不要開」的決策，上一課的 LP 寫不出來。這一課就是要補上這塊。</p>`,
+    enter: ({ scene }) => BM.drawMachines(scene, {}),
+  },
+  {
+    kind: "背景與定義", title: "二元變數：把「要不要」變成數字",
+    html: `<p><b>二元變數</b> y ∈ {0, 1}：y = 1 表示開機，y = 0 表示關機。含有整數或二元變數的線性模型叫 <b>MILP</b>（混合整數線性規劃）。</p>
+      <p>我們要表達的邏輯是：<b>沒開機就不能生產</b>。右圖綠色是所有合法的 (x, y)：</p>
+      <div class="formula">y = 0　→　x 只能是 0
+y = 1　→　0 ≤ x ≤ 產能</div>
+      <p>這是一個點加一條線段，不是凸的區域，LP 的限制式畫不出這種形狀。</p>`,
+    enter: ({ scene }) => BM.drawPlane(scene, { cap: CAP }),
+  },
+  {
+    kind: "背景與定義", title: "Big-M：一條線性限制表達「如果…就…」",
+    html: `<p>Big-M 法則用一條限制把兩種情況綁在一起：</p>
+      <div class="formula">x ≤ M · y,　y ∈ {0, 1}</div>
+      <p>y = 0 時右邊是 0，逼 x = 0；y = 1 時右邊是 M，只要 M 不小於 x 的上界，這條限制就等於不存在。</p>
+      <p>所以 <b>M 是 x 的上界</b>。右圖紅色區是把 y 放寬成 0 到 1 的實數後（<b>LP 鬆弛</b>）的可行域，solver 就是靠它算下界。</p>`,
+    enter: ({ scene }) => {
+      BM.drawPlane(scene, { cap: CAP });
+      const t = setTimeout(() => BM.drawPlane(scene, { cap: CAP, M: CAP, region: true }), 900);
+      return () => clearTimeout(t);
+    },
+  },
+  {
+    kind: "範例 1", title: "機台啟用：固定成本決定開幾台",
+    html: `<p>每台機台一個 y<sub>k</sub>，限制和目標：</p>
+      <div class="formula">x<sub>k</sub> ≤ 產能<sub>k</sub> · y<sub>k</sub>
+min Σ f · y<sub>k</sub> + Σ 變動成本<sub>k</sub> · x<sub>k</sub></div>
+      <div class="slider"><label><span>每台開機固定成本 f</span><b id="fv"></b></label><input id="f" type="range" min="0" max="50" step="1" value="10"></div>
+      <div class="readout"><div><small>開機台數</small><b id="ro1"></b></div><div><small>總成本（千元）</small><b id="ro2"></b></div><div><small>固定 + 變動</small><b id="ro3"></b></div></div>
+      <p style="font-size:14px;color:var(--muted);margin-top:10px">拖動滑桿：f 加到多少時，開機台數從 2 變成 1？</p>`,
+    enter: ({ scene, text }) => {
+      const fi = text.querySelector("#f");
+      const upd = () => {
+        const f = +fi.value, plan = BM.planMachines(f);
+        BM.drawMachines(scene, { plan, f, title: `需求 10 件：開 ${plan.on.join(" + ")}` });
+        text.querySelector("#fv").textContent = `${f} 千元`;
+        text.querySelector("#ro1").textContent = `${plan.on.length} 台`;
+        text.querySelector("#ro2").textContent = plan.total;
+        text.querySelector("#ro3").textContent = `${plan.fixed} + ${plan.varCost}`;
+      };
+      fi.oninput = upd;
+      upd();
+    },
+  },
+  {
+    kind: "先想再看", title: "M 設成 100 會怎樣？",
+    html: `<p>只看一台機台：每件賺 5 千元，開機固定成本 20 千元，產能 8 件，<b>max 5x − 20y</b>。真正的最佳解是開機、做滿 8 件，利潤 20。</p>
+      <p>如果把限制寫成 <b>x ≤ 100y</b>（M = 100），LP 鬆弛會讓 y 等於多少？</p>`,
+    quiz: { options: ["y = 1", "y = 0.5", "y = 0.08", "y = 0"], answer: 2, hint: "再想想：x 想做滿 8 件，y 只要大到讓 8 ≤ 100y 成立就好，y 越小固定成本扣越少。",
+      explain: "答對。8 ≤ 100y，所以 y = 0.08 就夠了。鬆弛解只付 0.08 × 20 = 1.6 的固定成本，算出上界 38.4，比真解 20 高很多。看右圖：M 變大，紅色鬆弛區被壓扁，鬆弛解溜到 y 很小的地方。" },
+    enter: ({ scene }) => BM.drawPlane(scene, { cap: CAP, M: CAP, region: true, opt: true }),
+    onAnswer: ({ scene }) => BM.animate(2200, t => BM.drawPlane(scene, { cap: CAP, M: CAP + (100 - CAP) * t, region: true, opt: true })),
+  },
+  {
+    kind: "範例 1（續）", title: "M 越大，鬆弛越弱",
+    html: `<p>拖動 M，比較鬆弛上界和真正的最佳利潤 20。</p>
+      <div class="slider"><label><span>M</span><b id="mv"></b></label><input id="m" type="range" min="8" max="200" step="1" value="8"></div>
+      <div class="readout"><div><small>鬆弛解 y</small><b id="ro1"></b></div><div><small>鬆弛上界</small><b id="ro2"></b></div><div><small>和真解差距</small><b id="ro3"></b></div></div>
+      <p style="font-size:14px;color:var(--muted);margin-top:10px">差距越大，Branch and Bound 要分支越多次才能證明最佳。M 大到 10<sup>6</sup> 還會讓 y = 10<sup>−5</sup> 這種值被 solver 當成 0，造成數值錯誤。<b>原則：M 取最緊的合理上界</b>，這裡就是產能 8。</p>`,
+    enter: ({ scene, text }) => {
+      const mi = text.querySelector("#m");
+      const upd = () => {
+        const M = +mi.value, b = relaxBound(M);
+        BM.drawPlane(scene, { cap: CAP, M, region: true, opt: true });
+        text.querySelector("#mv").textContent = M;
+        text.querySelector("#ro1").textContent = BM.fmt(CAP / M);
+        text.querySelector("#ro2").textContent = BM.fmt(b);
+        text.querySelector("#ro3").textContent = `${Math.round((b - 20) / 20 * 100)}%`;
+      };
+      mi.oninput = upd;
+      upd();
+    },
+  },
+  {
+    kind: "範例 2", title: "最小批量：不做，或至少做 L 件",
+    html: `<p>換線很貴，所以規定：<b>要生產就至少 3 件</b>，最多 8 件。同一個 y 同時控制上下界：</p>
+      <div class="formula">3 · y ≤ x ≤ 8 · y</div>
+      <p>y = 0 時兩邊都是 0；y = 1 時變成 3 ≤ x ≤ 8。下界也是一個 Big-M 的變形。</p>
+      <div class="slider"><label><span>把 y 放寬成實數（LP 鬆弛）</span><b id="yv"></b></label><input id="y" type="range" min="0" max="1" step="0.05" value="1"></div>
+      <p style="font-size:14px;color:var(--muted)">y = 0.5 時 x 可以是 1.5 件，違反最小批量。這種分數解就是 solver 要繼續分支的原因。</p>`,
+    enter: ({ scene, text }) => {
+      const yi = text.querySelector("#y");
+      const upd = () => { BM.drawBatch(scene, { L: 3, U: 8, y: +yi.value }); text.querySelector("#yv").textContent = (+yi.value).toFixed(2); };
+      yi.oninput = upd;
+      upd();
+    },
+  },
+  {
+    kind: "範例 3：先想再看", title: "兩張工單誰先做？",
+    html: `<p>J1 加工 3 小時、J2 加工 5 小時，在同一台機台上不能重疊。用 z = 1 表示 J1 先做，兩條限制：</p>
+      <div class="formula">① S1 + 3 ≤ S2 + M(1 − z)
+② S2 + 5 ≤ S1 + M · z</div>
+      <p>M 取兩張工單加工時間總和 8。<b>當 z = 1（J1 先做）時，哪一條被 M 關掉？</b></p>`,
+    quiz: { options: ["① 被關掉", "② 被關掉", "兩條都生效", "兩條都被關掉"], answer: 1, hint: "代入 z = 1：① 右邊的 M(1 − z) 變成 0，② 右邊的 M·z 變成 M。哪一條多了 M 的空間？",
+      explain: "答對。z = 1 時 ① 變成 S1 + 3 ≤ S2，真的在要求 J2 等 J1 做完；② 右邊加了 8，變成永遠成立。z 像一個開關，決定哪一條限制生效。" },
+    enter: ({ scene, answered }) => BM.drawGantt(scene, { z: 1, M: 8, hideStatus: !answered }),
+    onAnswer: ({ scene }) => BM.drawGantt(scene, { z: 1, M: 8 }),
+  },
+  {
+    kind: "範例 3（續）", title: "M 太小會誤殺可行解",
+    html: `<p>切換順序，再把 M 調小，看哪一條限制出事。</p>
+      <div class="quiz" style="grid-template-columns:1fr 1fr"><button id="z1">z = 1：J1 先做</button><button id="z0">z = 0：J2 先做</button></div>
+      <div class="slider"><label><span>M</span><b id="mv"></b></label><input id="m" type="range" min="2" max="20" step="1" value="8"></div>
+      <p style="font-size:14px;color:var(--muted)">M 小於 8 時，被「關掉」的那條其實沒關乾淨，合法的排程被判為不可行，solver 會給你錯的答案。M 也不要太大：取 8 就夠，這就是知識節點說的「最緊的合理上界」。</p>`,
+    enter: ({ scene, text }) => {
+      let z = 1;
+      const mi = text.querySelector("#m"), b1 = text.querySelector("#z1"), b0 = text.querySelector("#z0");
+      const upd = () => {
+        BM.drawGantt(scene, { z, M: +mi.value });
+        text.querySelector("#mv").textContent = mi.value;
+        b1.className = z === 1 ? "right" : ""; b0.className = z === 0 ? "right" : "";
+      };
+      b1.onclick = () => { z = 1; upd(); };
+      b0.onclick = () => { z = 0; upd(); };
+      mi.oninput = upd;
+      upd();
+    },
+  },
+  {
+    kind: "小結", title: "這一課你學會了",
+    html: `<p>✓ 二元變數把「要不要」變成 0 或 1，MILP 的定義</p>
+      <p>✓ Big-M：x ≤ M·y 表達「沒開機就不能生產」，下界版本表達最小批量</p>
+      <p>✓ 二選一排序：z 決定哪一條限制生效，另一條被 M 關掉</p>
+      <p>✓ M 太大讓 LP 鬆弛變弱、求解變慢；M 太小誤殺可行解。取最緊的合理上界</p>
+      <p>下一步：做 3 題練習，用 gurobipy 比較兩種 M 的鬆弛差距，最後寫出你的 5 句展示說明。</p>`,
+    enter: ({ scene }) => BM.drawMachines(scene, { plan: BM.planMachines(30), f: 30, title: "f = 30：只開 M3，總成本 80" }),
+  },
+];
+
+createPlayer(document.getElementById("player"), "big-m", steps);
+
+const near = a => v => Math.abs(v - a) < 1e-6;
+const cards = document.querySelectorAll("[data-ex]");
+mountExercise(cards[0], "big-m", "e1", near(27));
+mountExercise(cards[1], "big-m", "e2", near(32));
+mountExercise(cards[2], "big-m", "e3", near(26));
+</script>
+</body>
+</html>
