@@ -5,7 +5,7 @@ const COURSE = [
     desc: "圖論、DP、貪婪、pandas、pytest，排程模擬器的基礎。",
     showcase: "一行指令就能跑的 README，附測試結果（可重現性）",
     lessons: [
-      { id: "dijkstra", title: "Dijkstra：一步步擴展最短路徑", href: null },
+      { id: "dijkstra", title: "Dijkstra：一步步擴展最短路徑", href: "lessons/dijkstra.html" },
       { id: "knapsack-dp", title: "背包問題 DP：表格逐格填入", href: null },
       { id: "dispatch-sim", title: "小型排程模擬器與甘特圖", href: null },
     ],

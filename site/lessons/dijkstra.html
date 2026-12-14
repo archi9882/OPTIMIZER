@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dijkstra：一步步擴展最短路徑｜OPTIMIZER</title>
+<meta name="theme-color" content="#f5f5ed">
+<link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../index.html">OPTIMIZER</a>
+  <nav><a href="../index.html#outline">課程</a><a href="#player">動畫</a><a href="#exercises">練習</a><a href="#code">程式</a><a href="#showcase">展示</a></nav>
+</header>
+
+<main class="wrap">
+  <div class="lesson-head">
+    <div class="crumb">階段 1 · Python 與演算法補強 · 第 1 課</div>
+    <h1>Dijkstra：一步步擴展最短路徑</h1>
+    <p>廠內的 AGV 要從原料倉把料送到出貨口，走哪條路最快？用一張 6 個點的走道圖，看懂圖、權重、鬆弛與 Dijkstra 的貪婪選擇，再用 Python 的 <code>heapq</code> 寫出同一個答案。</p>
+    <div class="toc"><a href="#player">① 分步動畫（10 步）</a><a href="#exercises">② 練習 3 題</a><a href="#code">③ 用程式驗證</a><a href="#showcase">④ 像專家一樣展示</a></div>
+  </div>
+
+  <div class="player" id="player"></div>
+
+  <section class="block" id="exercises">
+    <h2>練習</h2>
+    <p class="lead">答案以數字作答，系統自動檢查（對應 notebook 裡的 <code>assert</code>）。可以回到上方第 8 步的滑桿驗證你的推論。</p>
+
+    <div class="card" data-ex="e1">
+      <div class="lvl">基礎</div>
+      <h3>C–D 走道封閉</h3>
+      <p>C 與 D 之間的走道施工，暫時不能走，其他走道不變。AGV 從 S 到 T 最短要幾分鐘？</p>
+      <div class="answer-row"><input type="number" step="any" placeholder="分鐘 = ?"><button>檢查</button><span class="msg"></span></div>
+      <details><summary>提示</summary>前三個確定的節點不受影響：S = 0、B = 2、A = 3、C = 8。D 現在只能從 B 走過去，再比較 C → T 與 D → T 哪個先到。</details>
+    </div>
+
+    <div class="card" data-ex="e2">
+      <div class="lvl">應用</div>
+      <h3>A–C 走道變慢</h3>
+      <p>A–C 走道堆了棧板，通過時間從 5 分鐘變成 7 分鐘。S 到 T 的最短時間變成多少？</p>
+      <div class="answer-row"><input type="number" step="any" placeholder="分鐘 = ?"><button>檢查</button><span class="msg"></span></div>
+      <details><summary>提示</summary>重新跑一次 Dijkstra：C 的暫定距離會在「經 A」與「經 B」之間同分。同分不影響最短時間，只影響路徑。</details>
+    </div>
+
+    <div class="card" data-ex="e3">
+      <div class="lvl">延伸</div>
+      <h3>捷徑最多能多慢</h3>
+      <p>B–A 這段短走道是目前最短路徑的一部分。它的通過時間最多可以是幾分鐘，S 到 T 的最短路徑仍然可以經過它（與其他路徑同分也算）？</p>
+      <div class="answer-row"><input type="number" step="any" placeholder="分鐘 = ?"><button>檢查</button><span class="msg"></span></div>
+      <details><summary>提示</summary>經過 B–A 的話，到 A 要 2 + w；不經過的話，直接走 S–A 要 4。A 之後到 T 的路都一樣，也要確認不經過 A 的路線（例如 S–B–D–T）不會更短。</details>
+    </div>
+  </section>
+
+  <section class="block" id="code">
+    <h2>用程式驗證</h2>
+    <p class="lead">動畫為了好看，每輪掃過所有節點找最小值（O(V²)）。實務上用優先佇列 <code>heapq</code>，複雜度是 O((V + E) log V)，結果要和動畫一致。</p>
+<pre><code>import heapq
+
+def dijkstra(graph, source):
+    dist = {v: float("inf") for v in graph}
+    prev = {v: None for v in graph}
+    dist[source] = 0
+    pq = [(0, source)]
+    while pq:
+        d, u = heapq.heappop(pq)
+        if d > dist[u]:          # 過期的佇列項目：u 早就用更短的距離確定了
+            continue
+        for v, w in graph[u].items():
+            if d + w < dist[v]:  # 鬆弛：經過 u 到 v 比較快
+                dist[v], prev[v] = d + w, u
+                heapq.heappush(pq, (dist[v], v))
+    return dist, prev
+
+def path_to(prev, t):
+    path = []
+    while t is not None:
+        path.append(t)
+        t = prev[t]
+    return path[::-1]
+
+edges = [("S", "A", 4), ("S", "B", 2), ("A", "B", 1), ("A", "C", 5), ("B", "C", 8),
+         ("B", "D", 10), ("C", "D", 2), ("C", "T", 6), ("D", "T", 3)]
+graph = {v: {} for e in edges for v in e[:2]}
+for u, v, w in edges:                 # 走道雙向通行
+    graph[u][v] = graph[v][u] = w
+
+dist, prev = dijkstra(graph, "S")
+print("最短時間:", {v: dist[v] for v in sorted(dist)})
+print("路徑:", " → ".join(path_to(prev, "T")), f"= {dist['T']} 分鐘")
+
+import networkx as nx                 # 用現成套件交叉驗證
+G = nx.Graph()
+G.add_weighted_edges_from(edges)
+print("networkx:", nx.dijkstra_path(G, "S", "T"), nx.dijkstra_path_length(G, "S", "T"))</code></pre>
+    <div class="out-label">輸出</div>
+<pre><code>最短時間: {'A': 3, 'B': 2, 'C': 8, 'D': 10, 'S': 0, 'T': 13}
+路徑: S → B → A → C → D → T = 13 分鐘
+networkx: ['S', 'B', 'A', 'C', 'D', 'T'] 13</code></pre>
+    <table class="data">
+      <tr><th>節點</th><th>最短時間</th><th>前一站</th><th>業務解讀</th></tr>
+      <tr><td>B</td><td>2</td><td>S</td><td>離倉庫最近的路口，所有好路線都從這裡出發</td></tr>
+      <tr><td>A</td><td>3</td><td>B</td><td>繞 B 比直走 S–A 快 1 分鐘，B–A 是關鍵捷徑</td></tr>
+      <tr><td>C</td><td>8</td><td>A</td><td>B–C 直通（8 分）反而比繞 A 慢</td></tr>
+      <tr><td>D</td><td>10</td><td>C</td><td>B–D 長走道（10 分）用不到，可以考慮改作暫存區</td></tr>
+      <tr><td>T</td><td>13</td><td>D</td><td>一趟 13 分鐘；C–D 或 D–T 塞車就會改走 C–T（14 分）</td></tr>
+    </table>
+    <p>為什麼要寫 <code>if d &gt; dist[u]: continue</code>？<code>heapq</code> 不能直接修改佇列裡的值，所以同一個節點可能被推進去好幾次；只有最小的那次有效，其餘的拿出來直接丟掉，這叫 lazy deletion。</p>
+  </section>
+
+  <section class="block" id="showcase">
+    <h2>像專家一樣展示</h2>
+    <p class="lead">同一個結果，兩種講法。框架是「問題、模型、結果、取捨」，第一句就講數字。</p>
+    <div class="two-col compare">
+      <div class="card bad"><div class="lvl">新手版</div><p>我實作了 Dijkstra 演算法，用 heapq 當優先佇列，時間複雜度 O((V+E) log V)。跑出來 S 到 T 的最短距離是 13，路徑是 S-B-A-C-D-T，跟 networkx 結果一樣。</p><p style="color:var(--muted);font-size:14px">問題：講的是演算法，不是工廠。聽的人不知道 13 代表什麼，也不知道要做什麼決定。</p></div>
+      <div class="card good"><div class="lvl">專家版</div><p>AGV 從原料倉到出貨口最快 13 分鐘，路線是經 B、A、C、D。（結果）關鍵是 B–A 這段 1 分鐘的短走道，它讓繞路比直走還快。（模型洞察）所以這段走道最需要保持暢通，堆料規劃應該避開它；B–D 長走道則完全用不到。（決策）這個結果假設通過時間固定、沒有其他車輛搶道；要考慮塞車就得換成時間相依的模型。（取捨與限制）</p></div>
+    </div>
+
+    <div class="card">
+      <h3>你的 5 句說明（展示練習）</h3>
+      <ol>
+        <li><b>結果</b>：最短時間與路線是什麼？</li>
+        <li><b>問題</b>：這是誰的什麼決策（派車、走道規劃、倉位配置）？</li>
+        <li><b>模型</b>：節點、邊、權重各代表什麼（用業務語言）。</li>
+        <li><b>洞察</b>：哪一段走道最關鍵，哪一段用不到？</li>
+        <li><b>取捨</b>：權重不能為負、時間固定等假設，什麼情況要換方法？</li>
+      </ol>
+    </div>
+
+    <div class="card">
+      <h3>程式架構：把「一支 notebook」變成「一個模組」</h3>
+      <p>演算法本身只有 20 行，面試官看的是你怎麼讓它可測、可換、可接到排程系統。圖的資料、演算法、結果解讀分開，演算法不知道節點是工站還是儲位。</p>
+<pre><code>src/aps/routing/graph.py
+    @dataclass Edge(u, v, minutes, directed=False)
+    load_layout(path) -> dict[str, dict[str, float]]   # 從 CSV 讀走道圖，檢查權重 ≥ 0
+src/aps/routing/shortest_path.py
+    dijkstra(graph, source) -> (dist, prev)            # 純函式，不讀檔、不印東西
+    path_to(prev, target) -> list[str]
+src/aps/routing/report.py
+    route_table(dist, prev) -> DataFrame               # 給人看的表，欄位用業務名稱
+tests/test_shortest_path.py        # 與 networkx 交叉比對 + 隨機圖對照暴力法 + 負權重要報錯
+portfolio/dijkstra.gif             # 這一課的成果動畫</code></pre>
+      <p style="font-size:14.5px;color:var(--muted)">之後的排程模擬器會用到同一個模組：工單在工站之間搬運的時間，就是這張圖上的最短路徑。</p>
+    </div>
+  </section>
+</main>
+
+<footer><div class="wrap"><a href="../index.html">← 回到課程大綱</a>　·　下一課：背包問題 DP（建置中）</div></footer>
+
+<script src="../js/course.js"></script>
+<script src="../js/player.js"></script>
+<script src="../js/graph.js"></script>
+<script>
+// 廠內走道圖：S 原料倉、T 出貨口，A–D 是路口，權重是 AGV 通過時間（分鐘）。
+const NODES = [
+  { id: "S", x: 60, y: 230, name: "原料倉" },
+  { id: "A", x: 205, y: 110 },
+  { id: "B", x: 205, y: 350, below: true },
+  { id: "C", x: 355, y: 110 },
+  { id: "D", x: 355, y: 350, below: true },
+  { id: "T", x: 500, y: 230, name: "出貨口" },
+];
+const EDGES = [
+  { u: "S", v: "A", w: 4 }, { u: "S", v: "B", w: 2 }, { u: "B", v: "A", w: 1 },
+  { u: "A", v: "C", w: 5 }, { u: "B", v: "C", w: 8 }, { u: "B", v: "D", w: 10 },
+  { u: "C", v: "D", w: 2 }, { u: "C", v: "T", w: 6 }, { u: "D", v: "T", w: 3 },
+];
+const G = { nodes: NODES, edges: EDGES };
+const RUN = GR.dijkstra(NODES, EDGES, "S");
+const BEST = GR.pathTo(RUN.prev, "T");
+const INIT = { S: 0, A: Infinity, B: Infinity, C: Infinity, D: Infinity, T: Infinity };
+const ids = NODES.map(n => n.id);
+
+// 表格：節點、暫定距離、前一站、狀態
+function table(ev, extra = "") {
+  return `<table class="mini-table"><tr><th>節點</th><th>暫定距離</th><th>前一站</th><th>狀態</th></tr>` +
+    ids.map(v => {
+      const cls = ev.u === v && ev.type === "pop" ? "best" : ev.v === v && ev.ok ? "cur" : "";
+      const st = ev.done.has(v) ? "已確定" : ev.dist[v] === Infinity ? "未發現" : "候選";
+      return `<tr class="${cls}"><td>${v}</td><td>${GR.fmt(ev.dist[v])}</td><td>${ev.prev[v] || "–"}</td><td>${st}</td></tr>`;
+    }).join("") + `</table>${extra}`;
+}
+function say(ev) {
+  if (ev.type === "pop") return `確定 <b>${ev.u}</b> = ${ev.dist[ev.u]}，它是目前候選中最小的。`;
+  return ev.ok
+    ? `鬆弛 ${ev.u} → ${ev.v}：${ev.dist[ev.u]} + ${ev.w} = ${ev.cand} &lt; ${GR.fmt(ev.old)}，<b>更新</b>。`
+    : `鬆弛 ${ev.u} → ${ev.v}：${ev.dist[ev.u]} + ${ev.w} = ${ev.cand} ≥ ${GR.fmt(ev.old)}，不更新。`;
+}
+const drawEv = (scene, ev) => GR.draw(scene, G, { dist: ev.dist, done: ev.done, cur: ev.u, relax: ev.type === "relax" ? { edge: ev.edge, ok: ev.ok } : null });
+
+// 動畫播放 trace 的一段，回傳 cleanup。答題後啟動的動畫不歸播放器管，所以計時器統一登記，換步時全部清掉。
+const TIMERS = new Set();
+const later = (f, ms) => { const t = setTimeout(() => { TIMERS.delete(t); f(); }, ms); TIMERS.add(t); return t; };
+const stopAll = () => { TIMERS.forEach(clearTimeout); TIMERS.clear(); };
+function play(scene, box, events, ms, done) {
+  let k = 0;
+  const tick = () => {
+    const ev = events[k];
+    drawEv(scene, ev);
+    box.innerHTML = table(ev, `<p style="font-size:14px;margin-top:6px">${say(ev)}</p>`);
+    k++;
+    if (k < events.length) later(tick, ms); else if (done) later(done, ms);
+  };
+  tick();
+}
+const iPopA = RUN.trace.findIndex(e => e.type === "pop" && e.u === "A");
+
+// 負權重的小例子（有向）
+const NEG = {
+  nodes: [{ id: "S", x: 110, y: 230 }, { id: "A", x: 420, y: 110 }, { id: "B", x: 420, y: 350, below: true }],
+  edges: [{ u: "S", v: "A", w: 2, directed: true }, { u: "S", v: "B", w: 3, directed: true }, { u: "B", v: "A", w: -2, directed: true }],
+};
+
+const steps = [
+  {
+    kind: "情境", title: "AGV 走哪條路最快？",
+    html: `<p>工廠的 AGV 要從<b>原料倉 S</b> 把料送到<b>出貨口 T</b>。中間有 4 個路口 A、B、C、D，走道上的數字是通過時間（分鐘）。</p>
+      <p>從 S 到 T 有很多條路，例如 S → A → C → T，或 S → B → D → T。</p>
+      <p>路口一多，路線數量會爆炸性成長。有沒有不用列舉全部路線，也保證找到最快的方法？</p>`,
+    enter: ({ scene }) => GR.draw(scene, G),
+  },
+  {
+    kind: "背景與定義", title: "圖、權重與路徑長度",
+    html: `<p><b>圖</b>由<b>節點</b>（路口、工站）和<b>邊</b>（走道）組成。每條邊上的數字叫<b>權重</b>，這裡代表時間，也可以是距離或成本。</p>
+      <p>一條<b>路徑</b>的長度是沿途權重相加。右圖的 S → A → C → T：</p>
+      <div class="formula">4 + 5 + 6 = 15 分鐘</div>
+      <p><b>最短路徑問題</b>：在所有從 S 到 T 的路徑裡，找長度最小的那一條。1959 年 Edsger Dijkstra 提出的演算法，是解這個問題最常用的方法。</p>`,
+    enter: ({ scene }) => GR.draw(scene, G, { path: ["S", "A", "C", "T"], title: "S → A → C → T = 15 分鐘" }),
+  },
+  {
+    kind: "背景與定義", title: "鬆弛：發現更快的走法就更新",
+    html: `<p>替每個節點記一個<b>暫定距離</b> d，代表「目前已知從 S 到這裡最快要多久」，一開始都是 ∞，只有 d(S) = 0。</p>
+      <p><b>鬆弛</b>（relaxation）是檢查一條邊 u → v 能不能讓 v 變快：</p>
+      <div class="formula">若 d(u) + w(u, v) &lt; d(v)，則 d(v) ← d(u) + w(u, v)</div>
+      <p>看右圖：直走 S → A 是 4 分鐘。但已知 d(B) = 2，經過 B 到 A 只要 2 + 1 = <b>3</b>，所以 d(A) 從 4 更新成 3，並記下「A 的前一站是 B」。</p>`,
+    enter: ({ scene }) => {
+      const d0 = { S: 0, A: 4, B: 2, C: Infinity, D: Infinity, T: Infinity };
+      GR.draw(scene, G, { dist: d0, done: new Set(["S"]), cur: "B" });
+      later(() => GR.draw(scene, G, { dist: { ...d0, A: 3 }, done: new Set(["S"]), cur: "B", relax: { edge: 2, ok: true } }), 1300);
+    },
+  },
+  {
+    kind: "背景與定義", title: "Dijkstra 演算法：每次確定最近的一個",
+    html: `<p>重複以下兩步，直到所有節點都確定：</p>
+      <div class="formula">① 從還沒確定的節點裡，選暫定距離最小的 u，宣告它「已確定」
+② 對 u 的每個鄰居 v 做鬆弛</div>
+      <p>這是<b>貪婪法</b>：每輪只做眼前最好的選擇。為什麼可以放心確定 u？因為所有權重 <b>≥ 0</b>，任何繞到別處再回來的路只會更長，不可能比 d(u) 更短。</p>
+      <p>右圖是初始狀態：<span style="color:var(--blue)">藍框</span>是候選、<span style="color:var(--green)">綠色</span>是已確定、<span style="color:var(--accent)">橘色</span>是這一輪正在處理的節點。</p>`,
+    enter: ({ scene }) => GR.draw(scene, G, { dist: INIT, done: new Set() }),
+  },
+  {
+    kind: "範例 1", title: "前兩輪：確定 S，再確定 B",
+    html: `<p>看動畫逐個事件播放。第 1 輪確定 S，鬆弛出 A = 4、B = 2；第 2 輪 B 最小，確定 B，再從 B 往外鬆弛。</p><div id="tb"></div>`,
+    enter: ({ scene, text }) => play(scene, text.querySelector("#tb"), RUN.trace.slice(0, iPopA), 1000),
+  },
+  {
+    kind: "先想再看", title: "第 3 輪會確定哪一個？",
+    html: `<p>現在 S、B 已確定。下一輪 Dijkstra 會確定哪個節點？</p><div id="tb"></div>`,
+    quiz: { options: ["A（暫定 3）", "C（暫定 10）", "D（暫定 12）", "T（還是 ∞）"], answer: 0, hint: "再想想：規則是「未確定的節點裡，暫定距離最小的」。",
+      explain: "答對。A 的 3 最小，所以確定 A = 3。接著從 A 鬆弛 C：3 + 5 = 8 &lt; 10，C 被更新成 8。距離近的先確定，遠的節點會被一再更新。" },
+    enter: ({ scene, text }) => {
+      const ev = RUN.trace[iPopA - 1];
+      GR.draw(scene, G, { dist: ev.dist, done: ev.done });
+      text.querySelector("#tb").innerHTML = table({ ...ev, type: "", v: null });
+    },
+    onAnswer: ({ scene, text }) => play(scene, text.querySelector("#tb"), RUN.trace.slice(iPopA, RUN.trace.findIndex(e => e.type === "pop" && e.u === "C")), 1000),
+  },
+  {
+    kind: "範例 2", title: "跑完全部，沿前一站回溯",
+    html: `<p>繼續跑到所有節點都確定。最後 d(T) = <b>13</b>。</p>
+      <p>每個節點記得的「前一站」連起來是一棵<b>最短路徑樹</b>（淺藍色）。從 T 往回追：T ← D ← C ← A ← B ← S，反過來就是最快路線：</p>
+      <div class="formula">S → B → A → C → D → T = 2 + 1 + 5 + 2 + 3 = 13</div><div id="tb"></div>`,
+    enter: ({ scene, text }) => {
+      const box = text.querySelector("#tb"), fin = RUN.trace[RUN.trace.length - 1];
+      const rest = RUN.trace.slice(RUN.trace.findIndex(e => e.type === "pop" && e.u === "C"));
+      play(scene, box, rest, 750, () => {
+        let k = 1;
+        const back = () => {
+          const p = BEST.slice(BEST.length - 1 - k);
+          GR.draw(scene, G, { dist: fin.dist, done: fin.done, tree: fin.prev, path: p, cur: p[0] });
+          box.innerHTML = table({ ...fin, type: "", v: null });
+          if (k++ < BEST.length - 1) later(back, 650);
+        };
+        back();
+      });
+    },
+  },
+  {
+    kind: "範例 3", title: "動手調：走道變慢會怎樣",
+    html: `<p>拖動滑桿改變兩段走道的時間，看最短路線怎麼換。</p>
+      <div class="slider"><label><span>A–C 走道</span><b id="acv"></b></label><input id="ac" type="range" min="1" max="14" step="1" value="5"></div>
+      <div class="slider"><label><span>D–T 走道</span><b id="dtv"></b></label><input id="dt" type="range" min="1" max="14" step="1" value="3"></div>
+      <div class="readout"><div><small>最快路線</small><b id="ro1" style="font-size:14px"></b></div><div><small>S → T 時間</small><b id="ro2"></b></div><div><small>確定順序</small><b id="ro3" style="font-size:14px"></b></div></div>
+      <p style="font-size:14px;color:var(--muted);margin-top:10px">試試看：A–C 調到 7 以上，路線還會經過 A 嗎？D–T 調到 5 以上呢？</p>`,
+    enter: ({ scene, text }) => {
+      const ac = text.querySelector("#ac"), dt = text.querySelector("#dt");
+      const upd = () => {
+        const edges = EDGES.map(e => (e.u === "A" && e.v === "C" ? { ...e, w: +ac.value } : e.u === "D" && e.v === "T" ? { ...e, w: +dt.value } : e));
+        const r = GR.dijkstra(NODES, edges, "S"), p = GR.pathTo(r.prev, "T");
+        GR.draw(scene, { nodes: NODES, edges }, { dist: r.dist, done: new Set(ids), tree: r.prev, path: p });
+        text.querySelector("#acv").textContent = `${ac.value} 分鐘`;
+        text.querySelector("#dtv").textContent = `${dt.value} 分鐘`;
+        text.querySelector("#ro1").textContent = p.join("→");
+        text.querySelector("#ro2").textContent = `${r.dist.T} 分`;
+        text.querySelector("#ro3").textContent = r.order.join(" ");
+      };
+      ac.oninput = dt.oninput = upd;
+      upd();
+    },
+  },
+  {
+    kind: "先想再看", title: "如果有一條邊是負的",
+    html: `<p>換一張單向的小圖：S → A 要 2，S → B 要 3，B → A 是 <b style="color:var(--accent)">−2</b>（例如走這段可以順便回收一個空棧板，抵掉時間成本）。</p>
+      <p>Dijkstra 第 2 輪會確定 A = 2，之後不再更新。真正從 S 到 A 的最短距離是多少？</p>`,
+    quiz: { options: ["2，Dijkstra 沒錯", "1", "0", "−2"], answer: 1, hint: "把 S → B → A 這條路的權重加起來看看。",
+      explain: "答對。S → B → A = 3 + (−2) = 1，比 2 還短，但 A 早就被宣告確定了。Dijkstra 的保證建立在「權重 ≥ 0，繞路只會更長」；有負權重時要改用 Bellman–Ford，它的代價是 O(VE)。" },
+    enter: ({ scene }) => {
+      const r = GR.dijkstra(NEG.nodes, NEG.edges, "S");
+      GR.draw(scene, NEG, { dist: r.dist, done: new Set(["S", "A"]), title: "Dijkstra 的答案：d(A) = 2" });
+    },
+    onAnswer: ({ scene }) => GR.draw(scene, NEG, { dist: { S: 0, A: 1, B: 3 }, path: ["S", "B", "A"], title: "真正最短：S → B → A = 1" }),
+  },
+  {
+    kind: "小結", title: "這一課你學會了",
+    html: `<p>✓ 圖、節點、邊、權重、路徑長度的定義</p>
+      <p>✓ 鬆弛：d(u) + w &lt; d(v) 就更新，並記下前一站</p>
+      <p>✓ Dijkstra 每輪確定暫定距離最小的節點，靠的是權重 ≥ 0</p>
+      <p>✓ 用前一站回溯出路線；負權重要改用 Bellman–Ford</p>
+      <p>下一步：往下做 3 題練習，再用 <code>heapq</code> 寫出同一個答案，最後寫出你的 5 句展示說明。</p>`,
+    enter: ({ scene }) => {
+      const fin = RUN.trace[RUN.trace.length - 1];
+      GR.draw(scene, G, { dist: fin.dist, done: fin.done, tree: fin.prev, path: BEST, title: "最快路線 13 分鐘" });
+    },
+  },
+];
+
+steps.forEach(s => { const e = s.enter; s.enter = ctx => { stopAll(); return e && e(ctx); }; });
+createPlayer(document.getElementById("player"), "dijkstra", steps);
+
+const near = a => v => Math.abs(v - a) < 1e-6;
+const cards = document.querySelectorAll("[data-ex]");
+mountExercise(cards[0], "dijkstra", "e1", near(14));
+mountExercise(cards[1], "dijkstra", "e2", near(15));
+mountExercise(cards[2], "dijkstra", "e3", near(2));
+</script>
+</body>
+</html>
