@@ -2,6 +2,9 @@
 // lesson 填 course.js 裡的課程 id：該課 href 有值（PR 已合併）時，橫幅會出現「開始上課」；
 // 還沒合併時只顯示 PR 連結並標「待合併」，合併後自動切換，不必回來改。
 const UPDATES = [
+  { id: "2026-12-14-three-tiers", date: "2026-12-14", lesson: "lp-vertex",
+    title: "三課加入大學／研究所／實務三層，實務層對應 APS-lite 零件",
+    pr: "https://github.com/archi9882/optimizer/pull/6" },
   { id: "2026-12-14-big-m", date: "2026-12-14", lesson: "big-m",
     title: "Big-M 與二元變數的邏輯限制",
     pr: "https://github.com/archi9882/optimizer/pull/4" },

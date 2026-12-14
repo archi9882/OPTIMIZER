@@ -19,8 +19,14 @@
     <h1>LP 的最佳解為什麼落在頂點</h1>
     <p>用一個兩種產品、三個工站的產品組合問題，看懂可行域、等利潤線、頂點與單形法，最後用 gurobipy 驗證同一個答案，並讀出影子價格。</p>
     <div class="toc"><a href="#player">① 分步動畫（9 步）</a><a href="#exercises">② 練習 3 題</a><a href="#code">③ 用 Solver 驗證</a><a href="#showcase">④ 像專家一樣展示</a></div>
+    <div class="tier-tabs" role="tablist" aria-label="學習層級">
+      <button type="button" role="tab" data-tier="ug"><b>大學</b><small>定義、直覺、手算小例題</small></button>
+      <button type="button" role="tab" data-tier="grad"><b>研究所</b><small>理論與證明、複雜度、進階建模</small></button>
+      <button type="button" role="tab" data-tier="pro"><b>實務</b><small>真實規模、調參、ERP 串接</small></button>
+    </div>
   </div>
 
+  <div class="tier-panel" data-tier="ug">
   <div class="player" id="player"></div>
 
   <section class="block" id="exercises">
@@ -116,12 +122,155 @@ docs/formulation.md                # 符號表、數學式、每條限制一句�
 portfolio/lp-vertex.gif            # 這一課的成果動畫</code></pre>
     </div>
   </section>
+  </div>
+
+  <div class="tier-panel" data-tier="grad" hidden>
+  <section class="block" id="grad">
+    <h2>研究所層：為什麼一定是頂點，以及對偶</h2>
+    <p class="lead">大學層用圖看出「最佳解在頂點」。這一層把它證明出來，接上對偶理論，再談單形法的複雜度。</p>
+
+    <div class="card">
+      <div class="lvl">背景與定義</div>
+      <h3>基本可行解、LP 基本定理、對偶</h3>
+      <p>標準型 <code>max cᵀx s.t. Ax ≤ b, x ≥ 0</code>。n 個變數時，挑 n 條限制取等號解出的點叫<b>基本解</b>；同時滿足所有限制的叫<b>基本可行解</b>（BFS）。定理：BFS 恰好就是可行域的<b>頂點</b>（極點）。</p>
+      <p><b>LP 基本定理</b>：若 LP 有最佳解，且可行域至少有一個頂點，則必有一個頂點是最佳解。證明要點：任一可行點 x 可寫成頂點的凸組合加上射線方向；目標是線性的，所以 cᵀx ≤ 最好那個頂點的值（若沿射線方向能變好，LP 就無界）。</p>
+      <div class="formula">原問題 P：max cᵀx,  Ax ≤ b,  x ≥ 0
+對偶問題 D：min bᵀu,  Aᵀu ≥ c,  u ≥ 0</div>
+      <p><b>弱對偶</b>：任何可行 x、u 都有 cᵀx ≤ bᵀu。<b>強對偶</b>：兩邊有最佳解時值相等。<b>互補鬆弛</b>：u<sub>i</sub> · (b − Ax)<sub>i</sub> = 0，且 x<sub>j</sub> · (Aᵀu − c)<sub>j</sub> = 0。影子價格就是最佳對偶解 u。</p>
+      <p><b>複雜度</b>：單形法在實務上很快，但最壞情況是指數步（Klee–Minty 立方體要走過全部 2<sup>n</sup> 個頂點）；橢球法與內點法證明了 LP 可以在多項式時間解。</p>
+    </div>
+
+    <div class="card">
+      <div class="lvl">範例 1</div>
+      <h3>寫出這一課產品組合的對偶</h3>
+      <p>原問題 <code>max 3x + 5y</code>，限制 <code>x ≤ 4</code>、<code>2y ≤ 12</code>、<code>3x + 2y ≤ 18</code>。每條限制配一個對偶變數 u<sub>1</sub>、u<sub>2</sub>、u<sub>3</sub>（每小時工時的「內部價格」）：</p>
+      <div class="formula">min 4u₁ + 12u₂ + 18u₃
+s.t. u₁ + 3u₃ ≥ 3　（A 的利潤要被工時價值蓋住）
+　　 2u₂ + 2u₃ ≥ 5　（B 的利潤要被工時價值蓋住）
+　　 u ≥ 0</div>
+      <p>最佳解 u = (0, 1.5, 1)，對偶值 12 × 1.5 + 18 × 1 = 36，和原問題相同，這就是強對偶。</p>
+    </div>
+
+    <div class="card">
+      <div class="lvl">範例 2</div>
+      <h3>用互補鬆弛手算影子價格，不必解對偶</h3>
+      <p>已知原問題最佳解 (x, y) = (2, 6)。工站 1 還剩 2 小時（slack &gt; 0），所以 u<sub>1</sub> = 0。x &gt; 0 讓第一條對偶限制取等號：u<sub>1</sub> + 3u<sub>3</sub> = 3，得 u<sub>3</sub> = 1。y &gt; 0 讓第二條取等號：2u<sub>2</sub> + 2u<sub>3</sub> = 5，得 u<sub>2</sub> = 1.5。</p>
+      <p>這就是 Gurobi 輸出的 <code>Pi</code>。面試時能這樣推一次，證明你知道影子價格不是黑盒子。</p>
+    </div>
+
+    <div class="card">
+      <div class="lvl">範例 3</div>
+      <h3>數頂點：單形法最多要看幾個點</h3>
+      <p>兩個變數、5 條邊界線（3 條限制加 x = 0、y = 0）。任挑 2 條取等號，最多 C(5, 2) = 10 個基本解；但 x = 4 與 x = 0、y = 6 與 y = 0 互相平行沒有交點，所以實際 8 個。其中可行的就是圖上那 5 個頂點。</p>
+      <p>一般化：m 條限制、n 個變數時，頂點數上界是 C(m + n, n)，隨規模指數成長。單形法沿邊只走「會變好」的頂點，所以實務上通常只走過其中一小部分。</p>
+    </div>
+
+    <h3 class="sub">練習</h3>
+    <div class="card" data-ex="g1">
+      <div class="lvl">研究所 · 基礎</div>
+      <h3>B 的利潤變 6，烤漆線的影子價格不變，B 線呢？</h3>
+      <p>B 的單位利潤從 5 改成 6，其他不變（最佳頂點仍是 (2, 6)）。用互補鬆弛算出工站 2（B 專用線）的影子價格 u<sub>2</sub>。</p>
+      <div class="answer-row"><input type="number" step="any" placeholder="u₂ = ?"><button>檢查</button><span class="msg"></span></div>
+      <details><summary>提示</summary>x &gt; 0 仍給 u<sub>3</sub> = 1。第二條對偶限制變成 2u<sub>2</sub> + 2u<sub>3</sub> = 6。</details>
+    </div>
+    <div class="card" data-ex="g2">
+      <div class="lvl">研究所 · 應用</div>
+      <h3>有幾個基本解是不可行的</h3>
+      <p>延續範例 3：8 個基本解中，有幾個落在可行域外？</p>
+      <div class="answer-row"><input type="number" step="any" placeholder="個數 = ?"><button>檢查</button><span class="msg"></span></div>
+      <details><summary>提示</summary>逐對列出交點，例如 x = 4 與 y = 6 交在 (4, 6)，代入烤漆限制 3·4 + 2·6 = 24 &gt; 18。</details>
+    </div>
+    <div class="card" data-ex="g3">
+      <div class="lvl">研究所 · 延伸</div>
+      <h3>弱對偶：不解模型就拿到上界</h3>
+      <p>u = (3, 2.5, 0) 滿足對偶的兩條限制。它給原問題的利潤上界是多少？和真正的 36 差多少，就是這組「價格」的對偶間隙。</p>
+      <div class="answer-row"><input type="number" step="any" placeholder="上界 = ?"><button>檢查</button><span class="msg"></span></div>
+      <details><summary>提示</summary>上界 = bᵀu = 4u<sub>1</sub> + 12u<sub>2</sub> + 18u<sub>3</sub>。</details>
+    </div>
+  </section>
+  </div>
+
+  <div class="tier-panel" data-tier="pro" hidden>
+  <section class="block" id="pro">
+    <h2>實務層：主生產計畫的 LP 核心</h2>
+    <p class="lead">把兩變數的產品組合放大成真實工廠的規模，從 ERP 讀資料、選求解演算法，並且知道影子價格在什麼範圍內才能拿去跟主管講。</p>
+
+    <div class="card">
+      <div class="lvl">APS-lite 零件</div>
+      <div class="aps-map"><span>ERP 工單</span><i>→</i><span class="on">MILP / CP-SAT 排程</span><i>→</i><span>Tabu 改善</span><i>→</i><span>甘特圖與 KPI</span></div>
+      <p>這一課是<b>模組 A 主生產計畫</b>的 LP 核心：決定每週每個產品做多少，並用影子價格回答「烤漆線加班一小時值多少錢、多一台機台值不值得」。模組 A 的輸出（週產量）就是模組 B 細排程的工單需求。</p>
+    </div>
+
+    <div class="card">
+      <div class="lvl">背景與定義</div>
+      <h3>真實規模、演算法選擇、資料來源</h3>
+      <p><b>規模</b>：50 個產品 × 20 個工站 × 12 週，變數與限制都是數千到數萬條，畫不出圖，只能靠 solver 與報表。</p>
+      <p><b>演算法</b>：Gurobi 的 <code>Method</code> 可選 primal simplex（0）、dual simplex（1）、barrier（2）。大型 LP 常用 barrier；what-if 改一個 RHS 重解時，用 dual simplex 從上一個基底暖啟動最快。barrier 關掉 crossover（<code>Crossover=0</code>）比較快，但沒有基底，就拿不到 RHS 敏感度範圍（<code>SARHSLow</code>、<code>SARHSUp</code>）。</p>
+      <p><b>資料</b>：產能不是寫死的 18，而是 ERP 工作日曆的班別工時，扣掉保養，再乘上稼動率（OEE）；利潤來自料號主檔的售價與標準成本。單位要統一（全用小時或全用分鐘），係數範圍過大會引起數值問題。</p>
+    </div>
+
+    <div class="card">
+      <div class="lvl">範例 1</div>
+      <h3>從 ERP 表建模，而不是手打數字</h3>
+<pre><code>cal  = pd.read_sql("SELECT station, SUM(shift_hours) AS hrs, MAX(pm_hours) AS pm, AVG(oee) AS oee "
+                   "FROM work_calendar WHERE week = %(w)s GROUP BY station", conn, params={"w": week})
+cap  = ((cal.hrs - cal.pm) * cal.oee).set_axis(cal.station)       # 可用工時
+rout = pd.read_sql("SELECT item, station, hrs_per_unit FROM routing", conn)
+x = m.addVars(items, name="qty")
+for s, g in rout.groupby("station"):
+    m.addConstr(gp.quicksum(r.hrs_per_unit * x[r.item] for r in g.itertuples()) &lt;= cap[s], name=f"cap_{s}")</code></pre>
+      <p>限制名稱帶工站代號，solver 回傳的 <code>Pi</code> 就能直接寫回報表的「工站」欄位。</p>
+    </div>
+
+    <div class="card">
+      <div class="lvl">範例 2</div>
+      <h3>影子價格有適用範圍</h3>
+      <p>這一課的烤漆線影子價格是 1。最佳基底由「B 線卡住、烤漆線卡住」決定，x = (b<sub>3</sub> − 12) / 3 必須介於 0 和 4，所以 b<sub>3</sub> 在 <b>12 到 24 小時</b>之間影子價格才是 1。超過 24 小時後 A 線變成瓶頸，再加班也不會多賺。程式裡用 <code>c.SARHSLow</code>、<code>c.SARHSUp</code> 讀這個範圍，報表一定要附上。</p>
+    </div>
+
+    <div class="card">
+      <div class="lvl">範例 3</div>
+      <h3>效能取捨：要速度還是要解釋</h3>
+      <table class="data">
+        <tr><th>情境</th><th>建議設定</th><th>取捨</th></tr>
+        <tr><td>每週一次的大型計畫</td><td>barrier + crossover</td><td>較慢，但有基底，能出影子價格與敏感度範圍</td></tr>
+        <tr><td>業務即時問 what-if</td><td>dual simplex，從上一個解暖啟動</td><td>只改 RHS 時通常幾次 pivot 就完成</td></tr>
+        <tr><td>超大型、只要計畫數字</td><td>barrier，<code>Crossover=0</code></td><td>最快，但沒有敏感度範圍，報告要註明</td></tr>
+      </table>
+      <p>實際秒數因模型而異，用 benchmark 腳本在自己的資料上量，寫進 Benchmark 報告。</p>
+    </div>
+
+    <h3 class="sub">練習</h3>
+    <div class="card" data-ex="p1">
+      <div class="lvl">實務 · 基礎</div>
+      <h3>工作日曆換算可用產能</h3>
+      <p>烤漆線一週 5 天、每天 2 班、每班 8 小時。先扣掉每週保養 4 小時，剩下的工時再乘上稼動率 85%。模型裡的 b<sub>3</sub> 應該填多少小時？</p>
+      <div class="answer-row"><input type="number" step="any" placeholder="小時 = ?"><button>檢查</button><span class="msg"></span></div>
+      <details><summary>提示</summary>(5 × 2 × 8 − 4) × 0.85。</details>
+    </div>
+    <div class="card" data-ex="p2">
+      <div class="lvl">實務 · 應用</div>
+      <h3>影子價格保證到幾小時</h3>
+      <p>業務想把烤漆線從 18 小時加班到 30 小時。影子價格 1 千元／小時，最多只能用到 b<sub>3</sub> 等於多少小時？</p>
+      <div class="answer-row"><input type="number" step="any" placeholder="小時 = ?"><button>檢查</button><span class="msg"></span></div>
+      <details><summary>提示</summary>看範例 2：x = (b<sub>3</sub> − 12) / 3 不能超過 A 線上限 4。</details>
+    </div>
+    <div class="card" data-ex="p3">
+      <div class="lvl">實務 · 延伸</div>
+      <h3>加班 12 小時真的划算嗎</h3>
+      <p>烤漆線從 18 加班到 30 小時，加班費每小時 0.6 千元。實際的淨利增加是多少（千元，虧損填負數）？（直接拿「影子價格 × 12」去算會以為賺 4.8，這就是忽略適用範圍的代價。）</p>
+      <div class="answer-row"><input type="number" step="any" placeholder="淨增 = ?"><button>檢查</button><span class="msg"></span></div>
+      <details><summary>提示</summary>b<sub>3</sub> ≥ 24 之後最佳解停在 (4, 6)，利潤 42。淨增 = (42 − 36) − 12 × 0.6。</details>
+    </div>
+  </section>
+  </div>
 </main>
 
 <footer><div class="wrap"><a href="../index.html">← 回到課程大綱</a>　·　下一課：對偶與影子價格（建置中）</div></footer>
 
 <script src="../js/course.js"></script>
 <script src="../js/player.js"></script>
+<script src="../js/tiers.js"></script>
 <script src="../js/lp.js"></script>
 <script>
 const C1 = { a: [1, 0], b: 4, color: "#3d8b5f", label: "工站 1：x ≤ 4" };
@@ -257,6 +406,13 @@ const cards = document.querySelectorAll("[data-ex]");
 mountExercise(cards[0], "lp-vertex", "e1", near(33));
 mountExercise(cards[1], "lp-vertex", "e2", near(37));
 mountExercise(cards[2], "lp-vertex", "e3", near(7.5));
+// 研究所層與實務層
+mountExercise(document.querySelector('[data-ex="g1"]'), "lp-vertex", "g1", near(2));
+mountExercise(document.querySelector('[data-ex="g2"]'), "lp-vertex", "g2", near(3));
+mountExercise(document.querySelector('[data-ex="g3"]'), "lp-vertex", "g3", near(42));
+mountExercise(document.querySelector('[data-ex="p1"]'), "lp-vertex", "p1", near(64.6));
+mountExercise(document.querySelector('[data-ex="p2"]'), "lp-vertex", "p2", near(24));
+mountExercise(document.querySelector('[data-ex="p3"]'), "lp-vertex", "p3", near(-1.2));
 </script>
 </body>
 </html>
