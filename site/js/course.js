@@ -67,3 +67,12 @@ const Progress = {
   get(id) { return this.all()[id] || { step: 0, done: false, exercises: {} }; },
   set(id, patch) { const a = this.all(); a[id] = Object.assign(this.get(id), patch); localStorage.setItem(this.key, JSON.stringify(a)); },
 };
+
+// 新課提醒橫幅（資料在 js/updates.js）；每頁都會載入 course.js，所以從這裡帶入
+(function () {
+  const me = document.currentScript;
+  if (!me) return;
+  const s = document.createElement("script");
+  s.src = me.src.replace(/course\.js(\?.*)?$/, "updates.js");
+  document.body.appendChild(s);
+})();
