@@ -43,4 +43,6 @@
 - **研究所層**（`data-tier="grad"`）：理論與證明、複雜度、進階建模
 - **實務層**（`data-tier="pro"`）：開頭用 `.aps-map` 標出這課是 APS-lite 的哪塊零件，再講真實規模、調參、ERP 串接
 
+每課開頭的 `.colab-btn` 按鈕連到 `notebooks/<課名>.ipynb`，新課要一併建立 notebook。
+
 新課照抄任一課的 `.tier-tabs` 與三個 `.tier-panel`，練習 id 用 `g1`–`g3`、`p1`–`p3`，並載入 `js/tiers.js`。

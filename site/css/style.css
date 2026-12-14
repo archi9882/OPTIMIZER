@@ -149,3 +149,6 @@ table.data th { background: #efede2; }
 .bell-panel .nb-links { display: flex; gap: 12px; align-items: baseline; }
 .bell-panel .nb-go { font-weight: 700; }
 .bell-panel .nb-wait { font-size: 12px; color: var(--gold); border: 1px solid var(--gold); border-radius: 99px; padding: 0 8px; }
+.colab-btn { display: inline-flex; align-items: center; gap: 10px; margin: 14px 0 0; font-size: 14px; padding: 6px 14px 6px 8px; border: 1px solid var(--ink); border-radius: 8px; text-decoration: none; color: var(--ink); background: #fff; }
+.colab-btn:hover { background: var(--paper); }
+.colab-btn img { display: block; }
