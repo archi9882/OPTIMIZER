@@ -13,6 +13,8 @@
 | `js/course.js` | 課程資料（新增一課：在這裡加一筆並填 `href`） |
 | `js/player.js` | 通用分步播放器：上一步、下一步、重播、時間軸、先想再看選擇題、可分享的 `#step-N` 網址 |
 | `js/lp.js` | 兩變數 LP 的幾何工具與 SVG 繪圖 |
+| `js/graph.js` | 加權圖的 Dijkstra（含事件紀錄）與 SVG 繪圖 |
+| `lessons/dijkstra.html` | 階段 1：Dijkstra 最短路徑 |
 | `lessons/lp-vertex.html` | 完整示範課：LP 最佳頂點 |
 
 ## 每一課的格式
