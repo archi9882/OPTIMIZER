@@ -11,6 +11,7 @@ Gogogo
 | `docs/learning-path.md` | 完整計畫：職缺技能拆解、6 階段學習路徑、作品集專案、AI 協作流程、技能對照表、展示方法 |
 | `docs/nodes/big-m-example.md` | 示範知識節點（Big-M 與二元變數），展示每個節點的格式 |
 | `notebooks/lesson_template.ipynb` | 每一課 notebook 的範本，依 7 步結構排好 |
+| `site/` | 互動教學網站（GitHub Pages），分步動畫、練習自動檢查、展示範例；說明見 `site/README.md` |
 
 ## 每一課怎麼上
 
