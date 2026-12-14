@@ -10,7 +10,7 @@
 | 路徑 | 內容 |
 | --- | --- |
 | `index.html` | 課程大綱，6 階段，進度存在瀏覽器 localStorage |
-| `js/updates.js` | 新課提醒資料與頁首橫幅（由 `course.js` 自動載入，每頁都會顯示） |
+| `js/updates.js` | 提醒資料與右上角鈴鐺（由 `course.js` 自動載入，每頁都會顯示） |
 | `js/course.js` | 課程資料（新增一課：在這裡加一筆並填 `href`） |
 | `js/player.js` | 通用分步播放器：上一步、下一步、重播、時間軸、先想再看選擇題、可分享的 `#step-N` 網址 |
 | `js/lp.js` | 兩變數 LP 的幾何工具與 SVG 繪圖 |
@@ -29,7 +29,7 @@
   pr: "https://github.com/archi9882/optimizer/pull/N" },
 ```
 
-網頁上方會出現「新課程解鎖」橫幅，附課程與 PR 連結；讀者按「知道了」後記在 localStorage，不再顯示同一筆。`lesson` 對應的課在 `course.js` 還沒有 `href` 時，橫幅標「待合併」只給 PR 連結。
+右上角鈴鐺會出現未讀數字，點開是提醒清單，附課程與 PR 連結；打開清單即記為已讀（存在 localStorage）。`lesson` 對應的課在 `course.js` 還沒有 `href` 時標「待合併」只給 PR 連結；不屬於單一課程的提醒可省略 `lesson`。
 
 ## 每一課的格式
 
