@@ -1,0 +1,12 @@
+# 啟動：docker compose up --build，然後打開 http://localhost:8888
+services:
+  notebook:
+    build: .
+    ports:
+      - "127.0.0.1:8888:8888"     # 只綁本機，Jupyter 沒設密碼
+    volumes:
+      - ./:/work                  # repo 掛進容器，改的 notebook 與 portfolio/ 會留在本機
+    # 有 Gurobi 學術或 WLS 授權時，取消下面三行註解，並把 gurobi.lic 放在 repo 根目錄
+    # （.gitignore 已排除，不要提交）
+    # environment:
+    #   GRB_LICENSE_FILE: /work/gurobi.lic
