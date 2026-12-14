@@ -1,0 +1,23 @@
+# 互動教學網站
+
+純靜態網站（HTML、CSS、原生 JavaScript），不需要建置步驟。
+
+- 本機預覽：`python -m http.server -d site 8000`，打開 http://localhost:8000
+- 部署：合併到 main 後由 `.github/workflows/pages.yml` 發布到 GitHub Pages（第一次需在 repo 的 Settings → Pages 把 Source 設為 GitHub Actions）
+
+## 結構
+
+| 路徑 | 內容 |
+| --- | --- |
+| `index.html` | 課程大綱，6 階段，進度存在瀏覽器 localStorage |
+| `js/course.js` | 課程資料（新增一課：在這裡加一筆並填 `href`） |
+| `js/player.js` | 通用分步播放器：上一步、下一步、重播、時間軸、先想再看選擇題、可分享的 `#step-N` 網址 |
+| `js/lp.js` | 兩變數 LP 的幾何工具與 SVG 繪圖 |
+| `lessons/lp-vertex.html` | 完整示範課：LP 最佳頂點 |
+
+## 每一課的格式
+
+1. 分步動畫：情境 → 背景與定義 → 2–3 個範例（含一題先想再看）→ 小結
+2. 練習 2–3 題，數值答案自動檢查
+3. 用 Solver 驗證：程式碼、輸出、業務解讀表
+4. 像專家一樣展示：新手版與專家版對照、5 句說明、程式架構

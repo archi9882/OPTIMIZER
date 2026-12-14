@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LP 的最佳解為什麼落在頂點｜OPTIMIZER</title>
+<meta name="theme-color" content="#f5f5ed">
+<link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../index.html">OPTIMIZER</a>
+  <nav><a href="../index.html#outline">課程</a><a href="#player">動畫</a><a href="#exercises">練習</a><a href="#code">程式</a><a href="#showcase">展示</a></nav>
+</header>
+
+<main class="wrap">
+  <div class="lesson-head">
+    <div class="crumb">階段 2 · LP / MILP 建模與 Solver · 第 1 課</div>
+    <h1>LP 的最佳解為什麼落在頂點</h1>
+    <p>用一個兩種產品、三個工站的產品組合問題，看懂可行域、等利潤線、頂點與單形法，最後用 gurobipy 驗證同一個答案，並讀出影子價格。</p>
+    <div class="toc"><a href="#player">① 分步動畫（9 步）</a><a href="#exercises">② 練習 3 題</a><a href="#code">③ 用 Solver 驗證</a><a href="#showcase">④ 像專家一樣展示</a></div>
+  </div>
+
+  <div class="player" id="player"></div>
+
+  <section class="block" id="exercises">
+    <h2>練習</h2>
+    <p class="lead">答案以數字作答，系統自動檢查（對應 notebook 裡的 <code>assert</code>）。可以回到上方第 8 步的滑桿驗證你的推論。</p>
+
+    <div class="card" data-ex="e1">
+      <div class="lvl">基礎</div>
+      <h3>A 的專用線只剩 1 小時</h3>
+      <p>工站 1 維修，限制式從 <code>x ≤ 4</code> 改成 <code>x ≤ 1</code>，其他不變。新的最大利潤是多少（千元）？</p>
+      <div class="answer-row"><input type="number" step="any" placeholder="z = ?"><button>檢查</button><span class="msg"></span></div>
+      <details><summary>提示</summary>先畫出新的可行域，列出所有頂點：(0,0)、(1,0)、(1,?)、(0,6)… 逐一代入 3x + 5y。</details>
+    </div>
+
+    <div class="card" data-ex="e2">
+      <div class="lvl">應用</div>
+      <h3>烤漆線加班 1 小時值多少錢</h3>
+      <p>工站 3（共用烤漆）每週產能從 18 小時加到 19 小時。不用重新求解，最大利潤會變成多少？</p>
+      <div class="answer-row"><input type="number" step="any" placeholder="z = ?"><button>檢查</button><span class="msg"></span></div>
+      <details><summary>提示</summary>最佳頂點由 <code>2y = 12</code> 與 <code>3x + 2y = b₃</code> 決定。把 x 寫成 b₃ 的函數，z 對 b₃ 的斜率就是影子價格。</details>
+    </div>
+
+    <div class="card" data-ex="e3">
+      <div class="lvl">延伸</div>
+      <h3>A 的利潤漲到多少，最佳解會換頂點</h3>
+      <p>B 的利潤固定為 5。A 的單位利潤 c<sub>A</sub> 至少要多少，頂點 (4, 3) 才會成為最佳解（與 (2, 6) 同分也算）？</p>
+      <div class="answer-row"><input type="number" step="any" placeholder="c_A = ?"><button>檢查</button><span class="msg"></span></div>
+      <details><summary>提示</summary>等利潤線的斜率是 −c<sub>A</sub>/5，烤漆限制的斜率是 −3/2。兩者相等時，整條邊上的點都是最佳解。</details>
+    </div>
+  </section>
+
+  <section class="block" id="code">
+    <h2>用 Solver 驗證</h2>
+    <p class="lead">動畫是直覺，solver 是工具。同一個模型用 gurobipy 寫，結果要和動畫一致，並且多拿到兩樣圖上看不到的東西：鬆弛量與影子價格。</p>
+<pre><code>import gurobipy as gp
+from gurobipy import GRB
+
+m = gp.Model("product_mix")
+x = m.addVar(name="A")   # 產品 A 週產量
+y = m.addVar(name="B")   # 產品 B 週產量
+m.setObjective(3 * x + 5 * y, GRB.MAXIMIZE)   # 單位利潤（千元）
+m.addConstr(x <= 4,          name="工站1_A專用線")
+m.addConstr(2 * y <= 12,     name="工站2_B專用線")
+m.addConstr(3 * x + 2 * y <= 18, name="工站3_共用烤漆")
+m.optimize()
+
+print(f"z = {m.ObjVal:.0f}, A = {x.X:.0f}, B = {y.X:.0f}")
+for c in m.getConstrs():
+    print(f"{c.ConstrName:14s} slack = {c.Slack:4.1f}  shadow price = {c.Pi:4.1f}")</code></pre>
+    <div class="out-label">輸出</div>
+<pre><code>z = 36, A = 2, B = 6
+工站1_A專用線      slack =  2.0  shadow price =  0.0
+工站2_B專用線      slack =  0.0  shadow price =  1.5
+工站3_共用烤漆     slack =  0.0  shadow price =  1.0</code></pre>
+    <table class="data">
+      <tr><th>工站</th><th>是否卡住（slack = 0）</th><th>影子價格</th><th>業務解讀</th></tr>
+      <tr><td>工站 1 A 專用線</td><td>否，還剩 2 小時</td><td>0</td><td>再加產能也沒用，不要投資這條線</td></tr>
+      <tr><td>工站 2 B 專用線</td><td>是</td><td>1.5</td><td>多 1 小時多賺 1,500 元</td></tr>
+      <tr><td>工站 3 共用烤漆</td><td>是</td><td>1.0</td><td>多 1 小時多賺 1,000 元，加班費低於此才划算</td></tr>
+    </table>
+    <p>沒有 Gurobi 授權時，可以用 HiGHS（<code>pip install highspy</code>）或 <code>scipy.optimize.linprog(method="highs")</code> 解同一題；注意 linprog 是求最小值，目標要乘 −1，對偶值的正負號也要跟著反轉。</p>
+  </section>
+
+  <section class="block" id="showcase">
+    <h2>像專家一樣展示</h2>
+    <p class="lead">同一個結果，兩種講法。框架是「問題、模型、結果、取捨」，第一句就講數字。</p>
+    <div class="two-col compare">
+      <div class="card bad"><div class="lvl">新手版</div><p>我用 Gurobi 建了一個 LP 模型，有兩個變數和三條限制式，跑完 optimal，目標值 36。我也畫了可行域的圖，最佳解在頂點上。</p><p style="color:var(--muted);font-size:14px">問題：沒說這對工廠代表什麼，也沒說下一步該做什麼。</p></div>
+      <div class="card good"><div class="lvl">專家版</div><p>每週利潤最高 36 千元，做法是 A 生產 2 件、B 生產 6 件。（結果）瓶頸是 B 專用線與烤漆線，A 專用線還有 2 小時閒置。（模型洞察）烤漆線每多 1 小時值 1,000 元，所以加班費低於這個數字就該加班。（決策）這個結論只在烤漆產能 12 到 24 小時之間成立，超出範圍要重新求解。（取捨與限制）</p></div>
+    </div>
+
+    <div class="card">
+      <h3>你的 5 句說明（展示練習）</h3>
+      <ol>
+        <li><b>結果</b>：最佳利潤與產量是多少？</li>
+        <li><b>問題</b>：這是誰的什麼決策？</li>
+        <li><b>模型</b>：決策變數、目標、哪幾條限制（用業務語言）。</li>
+        <li><b>洞察</b>：哪些資源是瓶頸，影子價格多少？</li>
+        <li><b>取捨</b>：結論在什麼範圍內成立，下一步建議？</li>
+      </ol>
+    </div>
+
+    <div class="card">
+      <h3>程式架構：把「一支 notebook」變成「一個模組」</h3>
+      <p>面試官看的是你能不能把模型放進系統。資料、模型、求解、報表四件事分開，模型不知道資料從哪來，報表不知道用哪個 solver。</p>
+<pre><code>src/aps/planning/product_mix.py
+    @dataclass ProductMixData      # 產品、工站、產能、單位利潤（從 DB 或 CSV 讀進來）
+    build_model(data) -> Model     # 只負責數學式，一條限制對應 formulation.md 一行
+    solve(model) -> Result         # 回傳產量、目標值、slack、影子價格
+    report(result) -> DataFrame    # 給人看的表，欄位用業務名稱
+tests/test_product_mix.py          # 獨立的可行性檢查器：不信任 solver，自己驗限制
+docs/formulation.md                # 符號表、數學式、每條限制一句業務解釋
+portfolio/lp-vertex.gif            # 這一課的成果動畫</code></pre>
+    </div>
+  </section>
+</main>
+
+<footer><div class="wrap"><a href="../index.html">← 回到課程大綱</a>　·　下一課：對偶與影子價格（建置中）</div></footer>
+
+<script src="../js/course.js"></script>
+<script src="../js/player.js"></script>
+<script src="../js/lp.js"></script>
+<script>
+const C1 = { a: [1, 0], b: 4, color: "#3d8b5f", label: "工站 1：x ≤ 4" };
+const C2 = { a: [0, 2], b: 12, color: "#c98a12", label: "工站 2：2y ≤ 12" };
+const C3 = { a: [3, 2], b: 18, color: "#8e44ad", label: "工站 3：3x + 2y ≤ 18" };
+const CONS = [C1, C2, C3], c = [3, 5];
+const sol = LPG.solve(c, CONS);
+const vtx = (p, color, bold) => ({ p, label: LPG.ptLabel(p), color, bold });
+const ACC = "#e4572e";
+
+const steps = [
+  {
+    kind: "情境", title: "這週要生產多少？",
+    html: `<p>工廠做兩種產品：A 每件賺 <b>3</b> 千元，B 每件賺 <b>5</b> 千元。</p>
+      <p>A 要經過 A 專用線，B 要經過 B 專用線，兩者都要經過共用的烤漆線。每條線每週的工時有限。</p>
+      <p>右圖每一個點都是一種生產計畫，例如 (1, 1) 表示 A、B 各做 1 件。問題是：哪一個點賺最多？</p>`,
+    enter: ({ scene }) => LPG.draw(scene, { points: [{ p: [1, 1], label: "(1, 1) 利潤 8" }, { p: [3, 5], label: "(3, 5) 利潤 34？", color: "#999" }] }),
+  },
+  {
+    kind: "背景與定義", title: "決策變數與限制式",
+    html: `<p><b>決策變數</b>是你能控制的數字：x = A 的產量，y = B 的產量。</p>
+      <p><b>限制式</b>是資源上限。A 專用線每週 4 小時，每件 A 用 1 小時：</p>
+      <div class="formula">x ≤ 4</div>
+      <p>一條線性不等式把平面切成兩半，綠色那一半的點都符合這條限制。</p>`,
+    enter: ({ scene }) => LPG.draw(scene, { cons: [C1], shade: C1 }),
+  },
+  {
+    kind: "背景與定義", title: "可行域：所有限制的交集",
+    html: `<p>再加上另外兩條：</p>
+      <div class="formula">2y ≤ 12　（B 專用線，每件 2 小時）
+3x + 2y ≤ 18　（烤漆線，A 3 小時、B 2 小時）
+x, y ≥ 0</div>
+      <p>同時滿足所有限制的區域叫<b>可行域</b>。線性限制的交集一定是<b>凸多邊形</b>，它的角叫<b>頂點</b>。</p>`,
+    enter: ({ scene }) => {
+      let k = 0, t;
+      const show = () => {
+        k++;
+        const cs = CONS.slice(0, k);
+        LPG.draw(scene, { cons: cs, shade: k === 3 ? "region" : cs[k - 1], points: k === 3 ? sol.vertices.map(p => vtx(p)) : [] });
+        if (k < 3) t = setTimeout(show, 900);
+      };
+      show();
+      return () => clearTimeout(t);
+    },
+  },
+  {
+    kind: "背景與定義", title: "目標函數與等利潤線",
+    html: `<p><b>目標函數</b>是要最大化的量：</p>
+      <div class="formula">max z = 3x + 5y</div>
+      <p>固定 z，例如 z = 15，所有利潤剛好 15 的點排成一條直線，叫<b>等利潤線</b>。</p>
+      <p>z 變大，線就往箭頭 c = (3, 5) 的方向平行移動。所以問題變成：<b>這條線最遠能推到哪裡，還碰得到可行域？</b></p>`,
+    enter: ({ scene }) => LPG.draw(scene, { cons: CONS, shade: "region", obj: { c, z: 15 }, arrow: c, dash: true }),
+  },
+  {
+    kind: "範例 1", title: "把等利潤線推到底",
+    html: `<p>看動畫：等利潤線從 z = 0 往外推，最後一刻碰到可行域的地方，就是最佳解。</p>
+      <p>它停在頂點 <b>(2, 6)</b>，z = <b>36</b>。</p>
+      <p><b>LP 基本定理</b>：若最佳解存在，一定有一個最佳解落在可行域的頂點上。所以只要找頂點，不用找整個區域。</p>`,
+    enter: ({ scene }) => LPG.animate(2600, t => LPG.draw(scene, { cons: CONS, shade: "region", obj: { c, z: 36 * t }, dash: true, points: t === 1 ? [vtx(sol.best, ACC, true)] : [] }),
+      () => LPG.draw(scene, { cons: CONS, shade: "region", obj: { c, z: 36 }, dash: true, points: [{ p: sol.best, label: "最佳 (2, 6)", color: ACC, bold: true, r: 7 }] })),
+  },
+  {
+    kind: "先想再看", title: "B 的利潤掉到 1 千元",
+    html: `<p>市場價格變了：目標函數變成 <b>max 3x + 1y</b>。可行域不變，最佳頂點會變成哪一個？</p>`,
+    quiz: { options: ["還是 (2, 6)", "(4, 3)", "(0, 6)", "(4, 0)"], answer: 1, hint: "再想想：沿著新的利潤方向 (3, 1) 推等利潤線，最後碰到的是哪個角？",
+      explain: "答對。等利潤線變得比較陡（c = (3, 1) 偏向 x 軸），被推到 (4, 3) 才離開可行域，z = 15。目標係數改變時，可行域不動，換的是哪個頂點勝出。" },
+    enter: ({ scene }) => LPG.draw(scene, { cons: CONS, shade: "region", dash: true, points: sol.vertices.map(p => vtx(p)) }),
+    onAnswer: ({ scene }) => LPG.animate(2000, t => LPG.draw(scene, { cons: CONS, shade: "region", dash: true, obj: { c: [3, 1], z: 15 * t }, arrow: [3, 1] }),
+      () => LPG.draw(scene, { cons: CONS, shade: "region", dash: true, obj: { c: [3, 1], z: 15 }, points: [{ p: [4, 3], label: "新最佳 (4, 3)", color: ACC, bold: true, r: 7 }] })),
+  },
+  {
+    kind: "範例 2", title: "單形法：沿著頂點往上爬",
+    html: `<p>頂點只有有限個，最笨的做法是全部算一遍：</p>
+      <table class="mini-table" id="vt"><tr><th>頂點 (x, y)</th><th>z = 3x + 5y</th></tr></table>
+      <p><b>單形法</b>更聰明：從 (0, 0) 出發，每次沿一條邊走到相鄰且 z 更大的頂點，走不動就是最佳。這裡只走 2 步：(0,0) → (0,6) → (2,6)。</p>`,
+    enter: ({ scene, text }) => {
+      const order = [[0, 0], [0, 6], [2, 6]], vt = text.querySelector("#vt");
+      const rows = sol.vertices.slice().sort((p, q) => LPG.dot(c, p) - LPG.dot(c, q));
+      vt.innerHTML += rows.map((p, i) => `<tr data-i="${i}"><td>${LPG.ptLabel(p)}</td><td>${LPG.fmt(LPG.dot(c, p))}</td></tr>`).join("");
+      return LPG.animate(3000, t => {
+        const seg = t * (order.length - 1), k = Math.floor(seg), f = seg - k;
+        const trail = order.slice(0, k + 1);
+        if (k < order.length - 1) trail.push([order[k][0] + (order[k + 1][0] - order[k][0]) * f, order[k][1] + (order[k + 1][1] - order[k][1]) * f]);
+        const here = order[Math.min(k, order.length - 1)];
+        LPG.draw(scene, { cons: CONS, shade: "region", dash: true, trail, points: order.slice(0, k + 1).map((p, j) => ({ p, label: `第 ${j} 步 z=${LPG.dot(c, p)}`, color: j === order.length - 1 ? ACC : "#1d1d1b", bold: j === k })) });
+        vt.querySelectorAll("tr[data-i]").forEach(r => {
+          const p = rows[+r.dataset.i];
+          r.className = t === 1 && p[0] === 2 && p[1] === 6 ? "best" : (p[0] === here[0] && p[1] === here[1] ? "cur" : "");
+        });
+      });
+    },
+  },
+  {
+    kind: "範例 3", title: "動手調：產能與利潤",
+    html: `<p>拖動滑桿，看最佳頂點怎麼跳、利潤怎麼變。</p>
+      <div class="slider"><label><span>工站 3 烤漆產能 b₃</span><b id="b3v"></b></label><input id="b3" type="range" min="6" max="30" step="1" value="18"></div>
+      <div class="slider"><label><span>A 的單位利潤 c<sub>A</sub></span><b id="cav"></b></label><input id="ca" type="range" min="1" max="12" step="0.5" value="3"></div>
+      <div class="readout"><div><small>最佳解 (x, y)</small><b id="ro1"></b></div><div><small>最大利潤 z</small><b id="ro2"></b></div><div><small>烤漆影子價格</small><b id="ro3"></b></div></div>
+      <p style="font-size:14px;color:var(--muted);margin-top:10px">影子價格 = 烤漆多 1 小時，利潤增加多少。試試看：b₃ 超過 24 之後，影子價格為什麼變成 0？</p>`,
+    enter: ({ scene, text }) => {
+      const b3 = text.querySelector("#b3"), ca = text.querySelector("#ca");
+      const upd = () => {
+        const b = +b3.value, cc = [+ca.value, 5];
+        const cons = [C1, C2, Object.assign({}, C3, { b, label: `工站 3：3x + 2y ≤ ${b}` })];
+        const r = LPG.solve(cc, cons);
+        const r2 = LPG.solve(cc, [C1, C2, Object.assign({}, C3, { b: b + 0.01 })]);
+        const sp = (r2.z - r.z) / 0.01;
+        LPG.draw(scene, { cons, shade: "region", dash: true, obj: { c: cc, z: r.z }, points: [{ p: r.best, label: `最佳 ${LPG.ptLabel(r.best)}`, color: ACC, bold: true, r: 7 }] });
+        text.querySelector("#b3v").textContent = `${b} 小時`;
+        text.querySelector("#cav").textContent = `${ca.value} 千元`;
+        text.querySelector("#ro1").textContent = LPG.ptLabel(r.best);
+        text.querySelector("#ro2").textContent = LPG.fmt(r.z);
+        text.querySelector("#ro3").textContent = LPG.fmt(Math.round(sp * 100) / 100);
+      };
+      b3.oninput = ca.oninput = upd;
+      upd();
+    },
+  },
+  {
+    kind: "小結", title: "這一課你學會了",
+    html: `<p>✓ 決策變數、限制式、可行域、目標函數的定義</p>
+      <p>✓ 最佳解一定可以在頂點找到，單形法沿頂點往上爬</p>
+      <p>✓ 目標係數改變會換頂點；限制右邊改變會移動頂點，速度就是影子價格</p>
+      <p>下一步：往下做 3 題練習，再用 gurobipy 驗證同一個答案，最後寫出你的 5 句展示說明。</p>`,
+    enter: ({ scene }) => LPG.draw(scene, { cons: CONS, shade: "region", obj: { c, z: 36 }, dash: true, points: sol.vertices.map(p => vtx(p, p[0] === 2 && p[1] === 6 ? ACC : "#1d1d1b", p[0] === 2 && p[1] === 6)) }),
+  },
+];
+
+createPlayer(document.getElementById("player"), "lp-vertex", steps);
+
+const near = a => v => Math.abs(v - a) < 1e-6;
+const cards = document.querySelectorAll("[data-ex]");
+mountExercise(cards[0], "lp-vertex", "e1", near(33));
+mountExercise(cards[1], "lp-vertex", "e2", near(37));
+mountExercise(cards[2], "lp-vertex", "e3", near(7.5));
+</script>
+</body>
+</html>
