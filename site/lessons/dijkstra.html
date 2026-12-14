@@ -19,8 +19,14 @@
     <h1>Dijkstra：一步步擴展最短路徑</h1>
     <p>廠內的 AGV 要從原料倉把料送到出貨口，走哪條路最快？用一張 6 個點的走道圖，看懂圖、權重、鬆弛與 Dijkstra 的貪婪選擇，再用 Python 的 <code>heapq</code> 寫出同一個答案。</p>
     <div class="toc"><a href="#player">① 分步動畫（10 步）</a><a href="#exercises">② 練習 3 題</a><a href="#code">③ 用程式驗證</a><a href="#showcase">④ 像專家一樣展示</a></div>
+    <div class="tier-tabs" role="tablist" aria-label="學習層級">
+      <button type="button" role="tab" data-tier="ug"><b>大學</b><small>定義、直覺、手算小例題</small></button>
+      <button type="button" role="tab" data-tier="grad"><b>研究所</b><small>理論與證明、複雜度、進階建模</small></button>
+      <button type="button" role="tab" data-tier="pro"><b>實務</b><small>真實規模、調參、ERP 串接</small></button>
+    </div>
   </div>
 
+  <div class="tier-panel" data-tier="ug">
   <div class="player" id="player"></div>
 
   <section class="block" id="exercises">
@@ -143,12 +149,140 @@ portfolio/dijkstra.gif             # 這一課的成果動畫</code></pre>
       <p style="font-size:14.5px;color:var(--muted)">之後的排程模擬器會用到同一個模組：工單在工站之間搬運的時間，就是這張圖上的最短路徑。</p>
     </div>
   </section>
+  </div>
+
+  <div class="tier-panel" data-tier="grad" hidden>
+  <section class="block" id="grad">
+    <h2>研究所層：正確性證明、複雜度與對偶</h2>
+    <p class="lead">大學層看 Dijkstra 怎麼一步步擴展。這一層證明它為什麼對、什麼時候會錯，以及它和 LP 對偶的關係。</p>
+
+    <div class="card">
+      <div class="lvl">背景與定義</div>
+      <h3>貪婪不變式、負權重、資料結構</h3>
+      <p><b>不變式</b>：每次從佇列取出距離最小的節點 u 時，d[u] 已經等於真正的最短距離 δ(s, u)。<b>證明</b>（反證）：設 u 是第一個被取出時 d[u] &gt; δ(s, u) 的節點。看 s 到 u 的最短路徑上第一個還沒確定的節點 y，它的前一站 x 已確定，所以 d[y] = δ(s, y)。權重非負，δ(s, y) ≤ δ(s, u) &lt; d[u]，那麼 y 應該比 u 先被取出，矛盾。</p>
+      <p>證明用到「權重非負」。有負權重時改用 <b>Bellman–Ford</b>，O(VE)，還能偵測負環。</p>
+      <p><b>複雜度</b>：陣列版 O(V²)；二元堆積（heapq）O((V + E) log V)；Fibonacci 堆積 O(E + V log V)。稀疏圖用堆積，非常稠密的圖陣列版反而不差。</p>
+      <p><b>LP 觀點</b>：最短路徑是一個 LP，對偶變數是每個節點的「位能」π，限制 π<sub>v</sub> − π<sub>u</sub> ≤ w<sub>uv</sub>。Dijkstra 算出的 d 就是最佳對偶解，取等號的邊組成最短路徑樹。</p>
+    </div>
+
+    <div class="card">
+      <div class="lvl">範例 1</div>
+      <h3>負權重的反例</h3>
+      <p>有向圖：S→A 權重 2、S→B 權重 3、B→A 權重 −2。Dijkstra 先取出 A（距離 2）並把它定案；之後取出 B 才發現 S→B→A 只要 1，但 A 已經定案不再更新。證明中「δ(s, y) ≤ δ(s, u)」這一步在負權重下不成立。</p>
+    </div>
+
+    <div class="card">
+      <div class="lvl">範例 2</div>
+      <h3>驗證最短距離的「證書」</h3>
+      <p>本課的走道圖算出 d = (S 0, B 2, A 3, C 8, D 10, T 13)。要讓別人相信 13 是最短，不必重跑演算法，只要檢查每條邊都滿足 d<sub>v</sub> ≤ d<sub>u</sub> + w（對偶可行），且有一條路徑每條邊都取等號（S–B–A–C–D–T）。這就是寫獨立可行性檢查器的思路。</p>
+    </div>
+
+    <div class="card">
+      <div class="lvl">範例 3</div>
+      <h3>同一張圖，三種實作的操作次數</h3>
+      <p>V = 6、E = 9。陣列版每輪掃 6 個節點找最小，共 6 輪，約 36 次比較；堆積版每條邊最多 push 一次，約 (6 + 9) × log₂6 ≈ 39 次。這麼小的圖差不多，但 V = 10,000、E = 40,000 的廠區路網時，V² = 10<sup>8</sup>，堆積版只要約 7 × 10<sup>5</sup>。</p>
+    </div>
+
+    <h3 class="sub">練習</h3>
+    <div class="card" data-ex="g1">
+      <div class="lvl">研究所 · 基礎</div>
+      <h3>反例的真正答案</h3>
+      <p>範例 1 中 Dijkstra 回報 S 到 A 是 2。真正的最短距離是多少？</p>
+      <div class="answer-row"><input type="number" step="any" placeholder="距離 = ?"><button>檢查</button><span class="msg"></span></div>
+      <details><summary>提示</summary>走 S→B→A。</details>
+    </div>
+    <div class="card" data-ex="g2">
+      <div class="lvl">研究所 · 應用</div>
+      <h3>有幾條邊是「緊」的</h3>
+      <p>在本課的走道圖上，用 d = (S 0, A 3, B 2, C 8, D 10, T 13) 檢查 9 條走道。有幾條滿足 |d<sub>u</sub> − d<sub>v</sub>| = w（取等號）？</p>
+      <div class="answer-row"><input type="number" step="any" placeholder="條數 = ?"><button>檢查</button><span class="msg"></span></div>
+      <details><summary>提示</summary>逐條檢查，例如 S–A：|0 − 3| = 3 ≠ 4，不緊。這一題的答案剛好等於 V − 1，因為它們組成一棵樹。</details>
+    </div>
+    <div class="card" data-ex="g3">
+      <div class="lvl">研究所 · 延伸</div>
+      <h3>Bellman–Ford 最多鬆弛幾次</h3>
+      <p>把 9 條雙向走道看成 18 條有向弧。Bellman–Ford 最多做 V − 1 輪，每輪把所有弧都鬆弛一次。總共最多做幾次鬆弛？</p>
+      <div class="answer-row"><input type="number" step="any" placeholder="次數 = ?"><button>檢查</button><span class="msg"></span></div>
+      <details><summary>提示</summary>(V − 1) × 弧數。</details>
+    </div>
+  </section>
+  </div>
+
+  <div class="tier-panel" data-tier="pro" hidden>
+  <section class="block" id="pro">
+    <h2>實務層：搬運時間矩陣與關鍵路徑</h2>
+    <p class="lead">排程系統裡不會直接看到「Dijkstra」，但它藏在兩個地方：工站之間的搬運時間，以及評估一個排程的完工時間（最長路徑）。</p>
+
+    <div class="card">
+      <div class="lvl">APS-lite 零件</div>
+      <div class="aps-map"><span class="on">ERP 工單</span><i>→</i><span>MILP / CP-SAT 排程</span><i>→</i><span class="on">Tabu 改善</span><i>→</i><span>甘特圖與 KPI</span></div>
+      <p>這一課供應兩個零件：① <b>資料層前處理</b>：從廠區路網算出工站間的搬運時間矩陣，排程模型把它當成工序之間的最小間隔；② <b>Tabu 的排程評估器</b>：排程畫成有向無環圖，完工時間（makespan）就是最長路徑，最長路徑上的工序叫<b>關鍵路徑</b>，Tabu 只在這裡交換順序。</p>
+    </div>
+
+    <div class="card">
+      <div class="lvl">背景與定義</div>
+      <h3>全點對最短路、DAG 最長路徑、效能</h3>
+      <p><b>搬運矩陣</b>：只需要機台所在節點之間的距離。k 台機台跑 k 次 Dijkstra（O(k(V + E) log V)），比 Floyd–Warshall 的 O(V³) 省很多。路網很少變，算一次存進資料庫，廠區佈置更新時才重算。</p>
+      <p><b>最長路徑</b>：一般圖的最長路徑是 NP-hard，但排程圖沒有環（DAG），照拓撲順序掃一次就好，O(V + E)。每個工序的開始時間 = max(同工單前一道工序完工 + 搬運時間, 同機台前一張工單完工)。</p>
+      <p><b>效能</b>：Tabu 每一輪要評估上百個鄰居，評估器是整個系統最熱的迴圈。用 numpy 陣列與預先排好的拓撲順序，不要每次重建 networkx 圖。</p>
+    </div>
+
+    <div class="card">
+      <div class="lvl">範例 1</div>
+      <h3>從 ERP 路網表算搬運矩陣</h3>
+<pre><code>from scipy.sparse import csr_matrix
+from scipy.sparse.csgraph import dijkstra
+
+edges = pd.read_sql("SELECT from_node, to_node, minutes FROM aisle", conn)       # 廠區走道
+G = csr_matrix((edges.minutes, (edges.from_node, edges.to_node)), shape=(n, n))
+loc = pd.read_sql("SELECT machine, node FROM machine_location", conn)
+D = dijkstra(G, directed=False, indices=loc.node.values)[:, loc.node.values]    # k × k 搬運時間
+pd.DataFrame(D, index=loc.machine, columns=loc.machine).to_sql("transfer_time", conn, if_exists="replace")</code></pre>
+    </div>
+
+    <div class="card">
+      <div class="lvl">範例 2</div>
+      <h3>最長路徑算完工時間</h3>
+      <p>兩張工單、兩台機台。J1：M1 做 3 小時 → M2 做 2 小時；J2：M1 做 2 小時 → M2 做 4 小時。兩台機台都是 J1 先做。依拓撲順序：J1-M1 在 0–3，J2-M1 在 3–5，J1-M2 在 3–5，J2-M2 要等 J2-M1 與 J1-M2 都做完，在 5–9。<b>makespan = 9</b>，關鍵路徑是 J1-M1 → J2-M1 → J2-M2。</p>
+    </div>
+
+    <div class="card">
+      <div class="lvl">範例 3</div>
+      <h3>加上搬運時間</h3>
+      <p>同一個排程，M1 到 M2 的搬運時間是 1 小時（來自範例 1 的矩陣）。J1-M2 變成 4–6，J2-M2 從 max(5 + 1, 6) = 6 開始，做到 10。makespan 從 9 變 10：忽略搬運時間的排程，到現場一定會延遲。</p>
+    </div>
+
+    <h3 class="sub">練習</h3>
+    <div class="card" data-ex="p1">
+      <div class="lvl">實務 · 基礎</div>
+      <h3>工站間搬運時間</h3>
+      <p>在本課的走道圖上，機台 M1 放在路口 A、機台 M2 放在路口 D。搬運矩陣裡 M1 到 M2 應該填幾分鐘？</p>
+      <div class="answer-row"><input type="number" step="any" placeholder="分鐘 = ?"><button>檢查</button><span class="msg"></span></div>
+      <details><summary>提示</summary>從 A 出發跑 Dijkstra：A–C–D 與 A–B–D 哪個短？</details>
+    </div>
+    <div class="card" data-ex="p2">
+      <div class="lvl">實務 · 應用</div>
+      <h3>換個順序，完工時間變多少</h3>
+      <p>範例 2 的兩張工單，改成兩台機台都是 <b>J2 先做</b>，不考慮搬運時間。makespan 是多少小時？</p>
+      <div class="answer-row"><input type="number" step="any" placeholder="小時 = ?"><button>檢查</button><span class="msg"></span></div>
+      <details><summary>提示</summary>J2-M1 在 0–2，J1-M1 在 2–5，J2-M2 從 2 開始，J1-M2 要等 J1-M1 和 J2-M2 都做完。</details>
+    </div>
+    <div class="card" data-ex="p3">
+      <div class="lvl">實務 · 延伸</div>
+      <h3>J2 先做，再加上搬運時間</h3>
+      <p>延續上一題（兩台機台都是 J2 先做），M1 到 M2 的搬運時間 1 小時。makespan 變成多少？和範例 3 的 J1 先做（10 小時）比，哪個順序比較好？</p>
+      <div class="answer-row"><input type="number" step="any" placeholder="小時 = ?"><button>檢查</button><span class="msg"></span></div>
+      <details><summary>提示</summary>J2-M2 從 2 + 1 = 3 開始；J1-M2 從 max(5 + 1, J2-M2 完工) 開始。</details>
+    </div>
+  </section>
+  </div>
 </main>
 
 <footer><div class="wrap"><a href="../index.html">← 回到課程大綱</a>　·　下一課：背包問題 DP（建置中）</div></footer>
 
 <script src="../js/course.js"></script>
 <script src="../js/player.js"></script>
+<script src="../js/tiers.js"></script>
 <script src="../js/graph.js"></script>
 <script>
 // 廠內走道圖：S 原料倉、T 出貨口，A–D 是路口，權重是 AGV 通過時間（分鐘）。
@@ -342,6 +476,13 @@ const cards = document.querySelectorAll("[data-ex]");
 mountExercise(cards[0], "dijkstra", "e1", near(14));
 mountExercise(cards[1], "dijkstra", "e2", near(15));
 mountExercise(cards[2], "dijkstra", "e3", near(2));
+// 研究所層與實務層
+mountExercise(document.querySelector('[data-ex="g1"]'), "dijkstra", "g1", near(1));
+mountExercise(document.querySelector('[data-ex="g2"]'), "dijkstra", "g2", near(5));
+mountExercise(document.querySelector('[data-ex="g3"]'), "dijkstra", "g3", near(90));
+mountExercise(document.querySelector('[data-ex="p1"]'), "dijkstra", "p1", near(7));
+mountExercise(document.querySelector('[data-ex="p2"]'), "dijkstra", "p2", near(8));
+mountExercise(document.querySelector('[data-ex="p3"]'), "dijkstra", "p3", near(9));
 </script>
 </body>
 </html>

@@ -19,8 +19,14 @@
     <h1>Big-M 與二元變數的邏輯限制</h1>
     <p>工廠的決策常是「要不要」：要不要開機、要不要生產、誰先做。用二元變數 y 加上 Big-M，把這些「如果…就…」寫成線性限制，再看懂 M 為什麼要取最緊的上界，最後用 gurobipy 驗證。</p>
     <div class="toc"><a href="#player">① 分步動畫（10 步）</a><a href="#exercises">② 練習 3 題</a><a href="#code">③ 用 Solver 驗證</a><a href="#showcase">④ 像專家一樣展示</a></div>
+    <div class="tier-tabs" role="tablist" aria-label="學習層級">
+      <button type="button" role="tab" data-tier="ug"><b>大學</b><small>定義、直覺、手算小例題</small></button>
+      <button type="button" role="tab" data-tier="grad"><b>研究所</b><small>理論與證明、複雜度、進階建模</small></button>
+      <button type="button" role="tab" data-tier="pro"><b>實務</b><small>真實規模、調參、ERP 串接</small></button>
+    </div>
   </div>
 
+  <div class="tier-panel" data-tier="ug">
   <div class="player" id="player"></div>
 
   <section class="block" id="exercises">
@@ -133,12 +139,148 @@ docs/formulation.md                # 符號表、每個 M 的推導依據
 portfolio/big-m.gif                # 這一課的成果動畫：M 變大，鬆弛區變扁</code></pre>
     </div>
   </section>
+  </div>
+
+  <div class="tier-panel" data-tier="grad" hidden>
+  <section class="block" id="grad">
+    <h2>研究所層：凸包、緊的建模與切割平面</h2>
+    <p class="lead">大學層知道「M 要取最緊的上界」。這一層說明為什麼：好的建模讓 LP 鬆弛接近整數解的凸包，Branch and Bound 要搜的節點就少；建模本身不夠緊時，用切割平面補。</p>
+
+    <div class="card">
+      <div class="lvl">背景與定義</div>
+      <h3>LP 鬆弛、凸包、有效不等式</h3>
+      <p>MILP 的整數可行點集合 X，它的<b>凸包</b> conv(X) 是包住所有整數解的最小凸多面體。如果 LP 鬆弛剛好等於 conv(X)，這個建模叫<b>理想建模</b>（ideal formulation），解 LP 就得到整數解。</p>
+      <p>兩個建模 P<sub>1</sub>、P<sub>2</sub> 描述同一組整數解，若 P<sub>1</sub> ⊂ P<sub>2</sub>，P<sub>1</sub> 就比較<b>緊</b>，LP 下界比較好。M 取得越大，鬆弛多面體越大，下界越鬆。</p>
+      <p><b>有效不等式</b>（valid inequality）：所有整數可行解都滿足的線性不等式。<b>切割平面法</b>：解 LP 鬆弛，找一條有效不等式把目前的分數解切掉，加回去再解。Gomory cut、cover cut、flow cover 都是 solver 會自動加的切割。</p>
+      <p><b>複雜度</b>：MILP 是 NP-hard，Branch and Bound 最壞要搜指數多個節點。緊的建模與切割不改變最壞複雜度，但在實務上常常把節點數從幾百萬降到幾百。</p>
+    </div>
+
+    <div class="card">
+      <div class="lvl">範例 1</div>
+      <h3>單一機台：M = 產能時就是凸包</h3>
+      <p>可行點是 {(0, 0)} 加上線段 {(x, 1) : 0 ≤ x ≤ U}。這兩塊的凸包正好是 <code>0 ≤ x ≤ U·y, 0 ≤ y ≤ 1</code>：頂點 (0, 0)、(0, 1)、(U, 1) 都是整數 y。所以大學層第 6 步把 M 拉到 8（= 產能）時，鬆弛上界剛好等於真解 20，差距 0%。M &gt; U 時多出頂點 (U, U/M)，y 不是整數，差距就出現了。</p>
+    </div>
+
+    <div class="card">
+      <div class="lvl">範例 2</div>
+      <h3>每塊都緊，合起來不一定緊：用切割補上</h3>
+      <p>兩台機台產能都是 6，需求 10，開機固定成本各 30，變動成本每件 2。每條 <code>x<sub>k</sub> ≤ 6y<sub>k</sub></code> 都已經是最緊的 M，但 LP 鬆弛會讓 y<sub>1</sub> + y<sub>2</sub> = 10/6 ≈ 1.67，只付 1.67 次固定成本。</p>
+      <p>觀察：任何一台的產能都不到 10，所以兩台一定都要開，<code>y<sub>1</sub> + y<sub>2</sub> ≥ 2</code> 是有效不等式（cover 型切割）。它切掉了分數解，LP 下界就等於整數最佳解。</p>
+    </div>
+
+    <div class="card">
+      <div class="lvl">範例 3</div>
+      <h3>排序的 Big-M 天生就弱</h3>
+      <p>大學層範例 3：J1 加工 3、J2 加工 5、M = 8。LP 鬆弛取 z = 0.5，兩條限制各被放寬 4：S<sub>1</sub> = 1、S<sub>2</sub> = 0 同時滿足 ①、②。完工時間下界只有 max(1 + 3, 0 + 5) = 5，真解是 8。這個下界就只是「最長那張工單的加工時間」，對分支幾乎沒幫助。這就是排程題中規模以上改用 CP-SAT 的 <code>NoOverlap</code> 或 time-indexed 建模的理論原因。</p>
+    </div>
+
+    <h3 class="sub">練習</h3>
+    <div class="card" data-ex="g1">
+      <div class="lvl">研究所 · 基礎</div>
+      <h3>範例 2 的 LP 鬆弛值</h3>
+      <p>不加切割，只用 <code>x<sub>k</sub> ≤ 6y<sub>k</sub></code>，範例 2 的 LP 鬆弛最低總成本是多少？</p>
+      <div class="answer-row"><input type="number" step="any" placeholder="下界 = ?"><button>檢查</button><span class="msg"></span></div>
+      <details><summary>提示</summary>鬆弛時 y<sub>k</sub> = x<sub>k</sub>/6 最省，總成本 = 30 × (10/6) + 2 × 10。</details>
+    </div>
+    <div class="card" data-ex="g2">
+      <div class="lvl">研究所 · 應用</div>
+      <h3>加上切割之後</h3>
+      <p>加入 <code>y<sub>1</sub> + y<sub>2</sub> ≥ 2</code> 之後，LP 鬆弛的值是多少？</p>
+      <div class="answer-row"><input type="number" step="any" placeholder="下界 = ?"><button>檢查</button><span class="msg"></span></div>
+      <details><summary>提示</summary>y 被逼到兩個都是 1。</details>
+    </div>
+    <div class="card" data-ex="g3">
+      <div class="lvl">研究所 · 延伸</div>
+      <h3>排序鬆弛的下界</h3>
+      <p>J1 加工 4 小時、J2 加工 6 小時，M = 10，用大學層的兩條排序限制。LP 鬆弛（z 可以是 0 到 1 的實數）時，完工時間 C<sub>max</sub> 的最小值是多少？真解是 10。</p>
+      <div class="answer-row"><input type="number" step="any" placeholder="C_max = ?"><button>檢查</button><span class="msg"></span></div>
+      <details><summary>提示</summary>取 z = 0.5，兩條限制各多出 5。C<sub>max</sub> 至少是 S<sub>2</sub> + 6。</details>
+    </div>
+  </section>
+  </div>
+
+  <div class="tier-panel" data-tier="pro" hidden>
+  <section class="block" id="pro">
+    <h2>實務層：開機決策、排序變數與數值陷阱</h2>
+    <p class="lead">真實排程的二元變數數量會爆炸，M 要從資料算，solver 的容差會讓太大的 M 產生「幽靈產量」。這一層處理這三件事。</p>
+
+    <div class="card">
+      <div class="lvl">APS-lite 零件</div>
+      <div class="aps-map"><span>ERP 工單</span><i>→</i><span class="on">MILP / CP-SAT 排程</span><i>→</i><span>Tabu 改善</span><i>→</i><span>甘特圖與 KPI</span></div>
+      <p>這一課是排程段的兩塊零件：① <b>模組 A</b> 的開機與換線決策（有生產才付固定成本、最小批量）；② <b>模組 B</b> 小規模 MILP 的工單排序限制。M 由一支函式從 ERP 的工作日曆與加工時間算出來，規模超過 MILP 能負擔時，同一段邏輯改交給 CP-SAT 的 interval 變數。</p>
+    </div>
+
+    <div class="card">
+      <div class="lvl">背景與定義</div>
+      <h3>變數規模、M 的來源、容差</h3>
+      <p><b>規模</b>：一台機台上 n 張工單，兩兩要一個排序變數 z，共 n(n − 1)/2 個。10 張是 45 個，50 張是 1,225 個，300 張是 44,850 個，而且每個 z 都帶兩條弱的 Big-M 限制。這就是模組 B「小規模 MILP、中規模 CP-SAT、大規模 Tabu」分工的原因。</p>
+      <p><b>M 的來源</b>：排序限制的 M 取「這台機台上所有工單的加工時間總和，加上最多可能的換線時間」，或排程期間長度（工作日曆），取兩者較小的。開機限制的 M 取產能。都從資料算，不寫死。</p>
+      <p><b>容差</b>：Gurobi 的 <code>IntFeasTol</code> 預設 10<sup>−5</sup>，y = 0.00001 會被當成 0。M = 10<sup>6</sup> 時，<code>x ≤ M·y</code> 允許 x = 10，solver 回報「沒開機」卻生產了 10 件。M 越大，這種漏洞越大。另一個選擇是指示限制（<code>addGenConstrIndicator</code>），讓 solver 自己處理。</p>
+    </div>
+
+    <div class="card">
+      <div class="lvl">範例 1</div>
+      <h3>M 從 ERP 資料算出來</h3>
+<pre><code>jobs  = pd.read_sql("SELECT wo_id, machine, proc_hrs FROM work_order WHERE week = %(w)s", conn, params={"w": week})
+setup = pd.read_sql("SELECT machine, MAX(setup_hrs) AS s FROM changeover GROUP BY machine", conn).set_index("machine").s
+horizon = pd.read_sql("SELECT machine, SUM(shift_hours) AS h FROM work_calendar WHERE week = %(w)s GROUP BY machine",
+                      conn, params={"w": week}).set_index("machine").h
+
+def big_m(machine):
+    g = jobs[jobs.machine == machine]
+    return min(g.proc_hrs.sum() + (len(g) - 1) * setup[machine], horizon[machine])   # 取最緊的那個</code></pre>
+      <p>測試要檢查兩件事：M 不小於任何可行排程需要的值（否則誤殺可行解），以及 M 不會比這個公式更大。</p>
+    </div>
+
+    <div class="card">
+      <div class="lvl">範例 2</div>
+      <h3>規模決定解法</h3>
+      <table class="data">
+        <tr><th>單機台工單數</th><th>排序變數 z</th><th>模組 B 建議</th></tr>
+        <tr><td>10</td><td>45</td><td>MILP（Big-M 或指示限制），可證明最佳</td></tr>
+        <tr><td>50</td><td>1,225</td><td>CP-SAT（interval + NoOverlap），給時間上限</td></tr>
+        <tr><td>300</td><td>44,850</td><td>Tabu Search，以 CP-SAT 或派工規則的解當起點</td></tr>
+      </table>
+      <p>分界點要用自己的資料量，寫進 Benchmark 報告與 ADR，不要照抄這張表。</p>
+    </div>
+
+    <div class="card">
+      <div class="lvl">範例 3</div>
+      <h3>幽靈產量：容差乘上 M</h3>
+      <p>某版本把開機限制寫成 <code>x ≤ 1e6 · y</code>。報表顯示 M2 沒開機，但產量欄是 7 件。原因：y = 7 × 10<sup>−6</sup> 小於 <code>IntFeasTol</code>，被當成 0，而 M·y = 7。修法：M 改成產能、或改用指示限制，並在可行性檢查器加一條「y = 0 的機台產量必須是 0」。</p>
+    </div>
+
+    <h3 class="sub">練習</h3>
+    <div class="card" data-ex="p1">
+      <div class="lvl">實務 · 基礎</div>
+      <h3>排序變數有幾個</h3>
+      <p>一台 CNC 這週有 40 張工單。用 Big-M 排序建模，需要幾個二元排序變數？</p>
+      <div class="answer-row"><input type="number" step="any" placeholder="個數 = ?"><button>檢查</button><span class="msg"></span></div>
+      <details><summary>提示</summary>n(n − 1)/2。</details>
+    </div>
+    <div class="card" data-ex="p2">
+      <div class="lvl">實務 · 應用</div>
+      <h3>從資料算 M</h3>
+      <p>某機台本週 4 張工單，加工時間 3、5、2、6 小時，任兩張之間換線最多 1 小時；工作日曆給這台機台 40 小時。依範例 1 的公式，M 是多少？</p>
+      <div class="answer-row"><input type="number" step="any" placeholder="M = ?"><button>檢查</button><span class="msg"></span></div>
+      <details><summary>提示</summary>min(加工總和 + (4 − 1) × 1, 40)。</details>
+    </div>
+    <div class="card" data-ex="p3">
+      <div class="lvl">實務 · 延伸</div>
+      <h3>幽靈產量最多幾件</h3>
+      <p>M = 10<sup>6</sup>，<code>IntFeasTol</code> = 10<sup>−5</sup>。solver 回報 y = 0 的機台，在 <code>x ≤ M·y</code> 下最多可能被排了幾件？</p>
+      <div class="answer-row"><input type="number" step="any" placeholder="件數 = ?"><button>檢查</button><span class="msg"></span></div>
+      <details><summary>提示</summary>M × IntFeasTol。</details>
+    </div>
+  </section>
+  </div>
 </main>
 
 <footer><div class="wrap"><a href="../index.html">← 回到課程大綱</a>　·　下一課：Branch and Bound 上下界收斂（建置中）</div></footer>
 
 <script src="../js/course.js"></script>
 <script src="../js/player.js"></script>
+<script src="../js/tiers.js"></script>
 <script src="../js/bigm.js"></script>
 <script>
 const ACC = "#e4572e";
@@ -288,6 +430,13 @@ const cards = document.querySelectorAll("[data-ex]");
 mountExercise(cards[0], "big-m", "e1", near(27));
 mountExercise(cards[1], "big-m", "e2", near(32));
 mountExercise(cards[2], "big-m", "e3", near(26));
+// 研究所層與實務層
+mountExercise(document.querySelector('[data-ex="g1"]'), "big-m", "g1", near(70));
+mountExercise(document.querySelector('[data-ex="g2"]'), "big-m", "g2", near(80));
+mountExercise(document.querySelector('[data-ex="g3"]'), "big-m", "g3", near(6));
+mountExercise(document.querySelector('[data-ex="p1"]'), "big-m", "p1", near(780));
+mountExercise(document.querySelector('[data-ex="p2"]'), "big-m", "p2", near(19));
+mountExercise(document.querySelector('[data-ex="p3"]'), "big-m", "p3", near(10));
 </script>
 </body>
 </html>
