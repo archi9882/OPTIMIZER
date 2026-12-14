@@ -17,7 +17,7 @@ const COURSE = [
     lessons: [
       { id: "lp-vertex", title: "LP 的最佳解為什麼落在頂點", href: "lessons/lp-vertex.html" },
       { id: "shadow-price", title: "對偶與影子價格：多一小時產能值多少錢", href: null },
-      { id: "big-m", title: "Big-M 與二元變數的邏輯限制", href: null },
+      { id: "big-m", title: "Big-M 與二元變數的邏輯限制", href: "lessons/big-m.html" },
       { id: "bnb", title: "Branch and Bound 上下界收斂", href: null },
     ],
   },
