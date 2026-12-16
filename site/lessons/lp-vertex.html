@@ -17,7 +17,7 @@
   <div class="lesson-head">
     <div class="crumb">階段 2 · LP / MILP 建模與 Solver · 第 1 課</div>
     <h1>LP 的最佳解為什麼落在頂點</h1>
-    <p>用一個兩種產品、三個工站的產品組合問題，看懂可行域、等利潤線、頂點與單形法，最後用 gurobipy 驗證同一個答案，並讀出影子價格。</p>
+    <p>工廠做兩種產品，每條生產線每週的時間有限，各做幾件最賺錢？這類「在限制下找最好」的問題叫<b>線性規劃</b>（LP）。用一張圖一步一步看懂：為什麼最好的答案總在圖形的「角」上。最後用最佳化軟體驗證同一個答案，並讀出「多一小時產能值多少錢」。</p>
     <a class="colab-btn" href="https://colab.research.google.com/github/archi9882/optimizer/blob/main/notebooks/lp-vertex.ipynb" target="_blank" rel="noopener"><img src="https://colab.research.google.com/assets/colab-badge.svg" alt="" width="117" height="20"> 在 Colab 開啟本課 notebook</a>
     <div class="toc"><a href="#player">① 分步動畫（9 步）</a><a href="#exercises">② 練習：大學生</a><a href="#grad-ex">碩士生</a><a href="#phd-ex">博士生</a><a href="#code">③ 用 Solver 驗證</a><a href="#showcase">④ 像專家一樣展示</a></div>
     <div class="tier-tabs" role="tablist" aria-label="學習層級與練習難度">
@@ -31,9 +31,26 @@
   <div class="tier-panel" data-tier="ug">
   <div class="player" id="player"></div>
 
+  <div class="card">
+    <h3>名詞小辭典</h3>
+    <dl class="glossary">
+      <dt>線性規劃（LP）</dt><dd>在一堆「不能超過」的規定下，讓某個量（例如利潤）最大或最小。「線性」表示式子裡只有加減和乘常數，沒有平方或相乘。</dd>
+      <dt>決策變數</dt><dd>你可以決定的數字，例如 A 做幾件（x）、B 做幾件（y）。</dd>
+      <dt>限制式</dt><dd>不能超過的規定，例如「A 專用線每週最多 4 小時」寫成 x ≤ 4。</dd>
+      <dt>可行域</dt><dd>所有「做得到」的計畫，也就是同時符合每條限制的區域。</dd>
+      <dt>頂點</dt><dd>可行域的角。</dd>
+      <dt>目標函數</dt><dd>要讓它越大（或越小）越好的量，這裡是總利潤 3x + 5y。</dd>
+      <dt>等利潤線</dt><dd>像地圖的等高線：線上每一點賺的錢都一樣。</dd>
+      <dt>單形法</dt><dd>從一個角出發，每次走到隔壁更賺的角，走不動就是答案。</dd>
+      <dt>鬆弛量（slack）</dt><dd>某項資源還剩多少沒用完。剩 0 代表它是<b>瓶頸</b>。</dd>
+      <dt>影子價格</dt><dd>某項資源多 1 單位，最大利潤會多多少。可以拿來判斷加班划不划算。</dd>
+      <dt>solver（求解器）</dt><dd>輸入數學模型，自動算出最佳答案的軟體，例如 Gurobi、HiGHS。</dd>
+    </dl>
+  </div>
+
   <section class="block" id="exercises">
     <h2>練習</h2>
-    <p class="lead">練習分三層難度：這裡是<b>大學生</b>，<a href="#grad-ex">碩士生</a>與<a href="#phd-ex">博士生</a>在上方分頁。每題都有一本對應的 Colab notebook（答題列的「在 Colab 做這題」），內含解題程式、自動檢查與迭代動畫。答案以數字作答，系統自動檢查（對應 notebook 裡的 <code>assert</code>）。可以回到上方第 8 步的滑桿驗證你的推論。</p>
+    <p class="lead">這裡是<b>大學生</b>難度，<a href="#grad-ex">碩士生</a>與<a href="#phd-ex">博士生</a>在上方分頁。填入數字、按「檢查」就知道對不對。每題都能按「在 Colab 做這題」，在 Google 的免費線上 Python 筆記本裡用程式再算一次，裡面有解題程式和動畫。卡住時，回到上方第 8 步拖拖看滑桿。</p>
 
     <div class="card" data-ex="e1">
       <div class="lvl">大學生 · 基礎</div>
@@ -62,7 +79,7 @@
 
   <section class="block" id="code">
     <h2>用 Solver 驗證</h2>
-    <p class="lead">動畫是直覺，solver 是工具。同一個模型用 gurobipy 寫，結果要和動畫一致，並且多拿到兩樣圖上看不到的東西：鬆弛量與影子價格。</p>
+    <p class="lead">動畫幫你建立直覺，<b>solver</b>（求解器：輸入模型、自動算出最佳解的軟體）才是工作上的工具。這裡用 Gurobi 的 Python 套件 gurobipy 寫同一個模型，答案要和動畫一致。它還多給兩樣圖上看不到的東西：<b>鬆弛量</b>（資源還剩多少）和<b>影子價格</b>（資源多 1 小時，利潤多多少）。</p>
 <pre><code>import gurobipy as gp
 from gurobipy import GRB
 
@@ -89,7 +106,7 @@ for c in m.getConstrs():
       <tr><td>工站 2 B 專用線</td><td>是</td><td>1.5</td><td>多 1 小時多賺 1,500 元</td></tr>
       <tr><td>工站 3 共用烤漆</td><td>是</td><td>1.0</td><td>多 1 小時多賺 1,000 元，加班費低於此才划算</td></tr>
     </table>
-    <p>沒有 Gurobi 授權時，可以用 HiGHS（<code>pip install highspy</code>）或 <code>scipy.optimize.linprog(method="highs")</code> 解同一題；注意 linprog 是求最小值，目標要乘 −1，對偶值的正負號也要跟著反轉。</p>
+    <p>沒有 Gurobi 授權時，可以用免費開源的 HiGHS（<code>pip install highspy</code>）或 <code>scipy.optimize.linprog(method="highs")</code> 解同一題；注意 linprog 是求最小值，目標要乘 −1，對偶值的正負號也要跟著反轉。</p>
   </section>
 
   <section class="block" id="showcase">
@@ -129,17 +146,24 @@ portfolio/lp-vertex.gif            # 這一課的成果動畫</code></pre>
   <div class="tier-panel" data-tier="grad" hidden>
   <section class="block" id="grad">
     <h2>碩士生層：為什麼一定是頂點，以及對偶</h2>
-    <p class="lead">大學生層用圖看出「最佳解在頂點」。這一層把它證明出來，接上對偶理論，再談單形法的複雜度。</p>
+    <p class="lead">大學生層用圖看出「最佳解在頂點」。這一層把它證明出來，接上對偶理論，再談單形法的複雜度。先看白話版，再看嚴謹版。</p>
+
+    <div class="plain">
+      <span class="tag">白話先講</span>
+      <p><b>為什麼一定在頂點？</b>想像一張多邊形的桌子被墊成斜坡（目標是線性的，所以是平平的斜面）。桌上最高的地方，一定在某個桌角；最多是整條桌邊一樣高，不可能在桌子中間。</p>
+      <p><b>對偶是什麼？</b>換個人看同一間工廠：有人想把你所有的工時「整包租走」，他要出多少租金你才肯？他會開出最便宜、但讓你覺得「自己生產也不會比較賺」的價格。這個租金問題叫<b>對偶問題</b>。神奇的是，他的最低總租金剛好等於你的最高利潤；每小時的租金，就是影子價格。</p>
+      <p><b>互補鬆弛</b>：沒用完的工時，租金是 0（多給也沒用）；有在生產的產品，它賺的錢剛好等於它用掉的工時租金。</p>
+    </div>
 
     <div class="card">
-      <div class="lvl">背景與定義</div>
+      <div class="lvl">再嚴謹 · 背景與定義</div>
       <h3>基本可行解、LP 基本定理、對偶</h3>
       <p>標準型 <code>max cᵀx s.t. Ax ≤ b, x ≥ 0</code>。n 個變數時，挑 n 條限制取等號解出的點叫<b>基本解</b>；同時滿足所有限制的叫<b>基本可行解</b>（BFS）。定理：BFS 恰好就是可行域的<b>頂點</b>（極點）。</p>
-      <p><b>LP 基本定理</b>：若 LP 有最佳解，且可行域至少有一個頂點，則必有一個頂點是最佳解。證明要點：任一可行點 x 可寫成頂點的凸組合加上射線方向；目標是線性的，所以 cᵀx ≤ 最好那個頂點的值（若沿射線方向能變好，LP 就無界）。</p>
+      <p><b>LP 基本定理</b>：若 LP 有最佳解，且可行域至少有一個頂點，則必有一個頂點是最佳解。證明要點：任一可行點 x 可寫成頂點的<b>凸組合</b>（加權平均，權重都 ≥ 0、總和為 1）加上<b>射線方向</b>（可以一直往外延伸的方向）；目標是線性的，所以 cᵀx ≤ 最好那個頂點的值（若沿射線方向能變好，LP 就<b>無界</b>，利潤可以無限大）。</p>
       <div class="formula">原問題 P：max cᵀx,  Ax ≤ b,  x ≥ 0
 對偶問題 D：min bᵀu,  Aᵀu ≥ c,  u ≥ 0</div>
       <p><b>弱對偶</b>：任何可行 x、u 都有 cᵀx ≤ bᵀu。<b>強對偶</b>：兩邊有最佳解時值相等。<b>互補鬆弛</b>：u<sub>i</sub> · (b − Ax)<sub>i</sub> = 0，且 x<sub>j</sub> · (Aᵀu − c)<sub>j</sub> = 0。影子價格就是最佳對偶解 u。</p>
-      <p><b>複雜度</b>：單形法在實務上很快，但最壞情況是指數步（Klee–Minty 立方體要走過全部 2<sup>n</sup> 個頂點）；橢球法與內點法證明了 LP 可以在多項式時間解。</p>
+      <p><b>複雜度</b>：單形法在實務上很快，但最壞情況是指數步（Klee–Minty 立方體要走過全部 2<sup>n</sup> 個頂點）；橢球法與內點法證明了 LP 可以在<b>多項式時間</b>解（規模變大時，計算量像 n²、n³ 那樣溫和增加，不會像 2<sup>n</sup> 那樣爆炸）。</p>
     </div>
 
     <div class="card">
@@ -165,6 +189,16 @@ s.t. u₁ + 3u₃ ≥ 3　（A 的利潤要被工時價值蓋住）
       <h3>數頂點：單形法最多要看幾個點</h3>
       <p>兩個變數、5 條邊界線（3 條限制加 x = 0、y = 0）。任挑 2 條取等號，最多 C(5, 2) = 10 個基本解；但 x = 4 與 x = 0、y = 6 與 y = 0 互相平行沒有交點，所以實際 8 個。其中可行的就是圖上那 5 個頂點。</p>
       <p>一般化：m 條限制、n 個變數時，頂點數上界是 C(m + n, n)，隨規模指數成長。單形法沿邊只走「會變好」的頂點，所以實務上通常只走過其中一小部分。</p>
+    </div>
+
+    <div class="memo">
+      <span class="tag">記住這幾句</span>
+      <ol>
+        <li>有最佳解，就一定有一個在頂點（LP 基本定理）。</li>
+        <li>原問題求最大利潤，對偶問題求最低「工時租金」，兩個答案相等（強對偶）。</li>
+        <li>互補鬆弛：有剩的資源，影子價格是 0；有生產的產品，利潤剛好等於工時價值。</li>
+        <li>單形法實務上快、最壞是指數；內點法保證多項式時間。</li>
+      </ol>
     </div>
 
     <h3 class="sub" id="grad-ex">練習</h3>
@@ -197,14 +231,21 @@ s.t. u₁ + 3u₃ ≥ 3　（A 的利潤要被工時價值蓋住）
     <h2>博士生層：退化、最壞情況與內點法</h2>
     <p class="lead">碩士生層提到「單形法最壞要指數步，內點法是多項式時間」。這一層把這句話拆開來看：退化頂點為什麼會讓單形法原地打轉，Klee–Minty 怎麼逼出 2<sup>n</sup> − 1 次樞紐，以及內點法怎麼沿著中心路徑從可行域內部走到最佳頂點。</p>
 
+    <div class="plain">
+      <span class="tag">白話先講</span>
+      <p><b>退化</b>：平常一個角由 2 條邊界線交出來。如果剛好有 3 條線擠在同一個角，單形法在這裡可能「換了名字卻沒移動」，運氣不好還會繞圈圈出不去，這叫<b>循環</b>。</p>
+      <p><b>Klee–Minty 立方體</b>：有人特別設計一個壓扁的立方體，讓單形法每個角都得走一遍。n 維有 2<sup>n</sup> 個角，n = 50 時就超過一千兆個。這說明單形法「最壞情況」很慢，雖然平常很快。</p>
+      <p><b>內點法</b>：不沿著邊走，而是從區域中間直接往最佳的角前進。像在房間中央朝最遠的角落走，牆壁會把你往內推，不讓你撞牆；推力慢慢變小，你就越來越靠近角落。走出來的路線叫<b>中心路徑</b>。</p>
+    </div>
+
     <div class="card">
-      <div class="lvl">背景與定義</div>
+      <div class="lvl">再嚴謹 · 背景與定義</div>
       <h3>退化與循環、Klee–Minty、障礙函數與中心路徑</h3>
-      <p><b>退化</b>：兩個變數的問題裡，頂點一般由 2 條限制取等號決定。若有 3 條以上同時取等號，這個頂點叫<b>退化頂點</b>，同一個點對應好幾個<b>基底</b>。單形法在這種頂點上做樞紐（pivot）時，基底換了，點和目標值卻沒動，叫<b>退化樞紐</b>。運氣不好會一直繞回同一組基底，叫<b>循環</b>（cycling）。Bland 規則（進出基都挑編號最小的）保證不循環；實際的求解器用擾動或字典序規則。</p>
-      <p><b>Klee–Minty 立方體</b>（1972）：<code>max Σ 2<sup>n−j</sup>x<sub>j</sub></code>，限制 <code>2Σ<sub>j&lt;i</sub> 2<sup>i−j</sup>x<sub>j</sub> + x<sub>i</sub> ≤ 5<sup>i</sup></code>、x ≥ 0。可行域是一個被壓扁的 n 維立方體，用 Dantzig 規則（挑縮減成本最大的進基）會走遍全部 2<sup>n</sup> 個頂點。至今沒有人找到保證多項式步數的樞紐規則；平滑分析（Spielman–Teng，2004）說明了為什麼實務上單形法仍然很快。</p>
+      <p><b>退化</b>：兩個變數的問題裡，頂點一般由 2 條限制取等號決定。若有 3 條以上同時取等號，這個頂點叫<b>退化頂點</b>，同一個點對應好幾個<b>基底</b>（單形法用來代表一個頂點的一組變數）。單形法在這種頂點上做<b>樞紐</b>（pivot：換一個變數進出基底，也就是走向下一個頂點）時，基底換了，點和目標值卻沒動，叫<b>退化樞紐</b>。運氣不好會一直繞回同一組基底，叫<b>循環</b>（cycling）。Bland 規則（進出基都挑編號最小的）保證不循環；實際的求解器用擾動或字典序規則。</p>
+      <p><b>Klee–Minty 立方體</b>（1972）：<code>max Σ 2<sup>n−j</sup>x<sub>j</sub></code>，限制 <code>2Σ<sub>j&lt;i</sub> 2<sup>i−j</sup>x<sub>j</sub> + x<sub>i</sub> ≤ 5<sup>i</sup></code>、x ≥ 0。可行域是一個被壓扁的 n 維立方體，用 Dantzig 規則（挑<b>縮減成本</b>最大的進基；縮減成本 = 這個變數加 1，目標會變多少）會走遍全部 2<sup>n</sup> 個頂點。至今沒有人找到保證多項式步數的樞紐規則；平滑分析（Spielman–Teng，2004）說明了為什麼實務上單形法仍然很快。</p>
       <p><b>對數障礙與中心路徑</b>：把限制 Ax ≤ b 換成懲罰項，解 <code>max cᵀx + μ Σ log s<sub>i</sub></code>，其中 s = b − Ax &gt; 0 是鬆弛量。每個 μ &gt; 0 有唯一解 x(μ)，μ 從大變小時 x(μ) 畫出的曲線叫<b>中心路徑</b>。最佳性條件給出 u<sub>i</sub> = μ / s<sub>i</sub> 是對偶可行解，而且</p>
       <div class="formula">對偶間隙 bᵀu − cᵀx(μ) = Σ u<sub>i</sub> s<sub>i</sub> = m · μ　（m = 不等式限制的條數）</div>
-      <p>所以只要把 μ 降到 ε / m，就保證離最佳值不到 ε。路徑追蹤法每次把 μ 乘上一個固定比例、做一步牛頓法，O(√m · log(1/ε)) 步收斂，這就是內點法是多項式時間的來源。</p>
+      <p>所以只要把 μ 降到 ε / m，就保證離最佳值不到 ε。路徑追蹤法每次把 μ 乘上一個固定比例、做一步<b>牛頓法</b>（用切線一步步逼近答案的數值方法），O(√m · log(1/ε)) 步收斂，這就是內點法是多項式時間的來源。</p>
     </div>
 
     <div class="card">
@@ -220,6 +261,16 @@ s.t. u₁ + 3u₃ ≥ 3　（A 的利潤要被工時價值蓋住）
       <p>本課的 LP 有 5 條不等式（3 條工站限制加 x ≥ 0、y ≥ 0），所以對偶間隙是 5μ。按播放：μ 每次變小，x(μ) 從可行域中間（解析中心附近）出發，沿著曲線逼近頂點 (2, 6)，但永遠不會碰到邊界。</p>
       <div id="lp-central"></div>
       <p style="font-size:14px;color:var(--muted)">內點法停下來時的點在內部，不是頂點。求解器的 crossover 步驟就是把它推到最近的頂點，拿到基底，才能報影子價格與敏感度範圍（實務層範例 3 的取捨）。</p>
+    </div>
+
+    <div class="memo">
+      <span class="tag">記住這幾句</span>
+      <ol>
+        <li>退化：3 條以上限制擠在同一個角，單形法可能原地打轉；Bland 規則保證不循環。</li>
+        <li>Klee–Minty：Dantzig 規則要走 2<sup>n</sup> − 1 步，所以單形法最壞是指數時間。</li>
+        <li>內點法：對偶間隙 = m · μ，把 μ 降到 ε / m 就夠準。</li>
+        <li>內點法停在內部，要靠 crossover 推到頂點，才拿得到影子價格。</li>
+      </ol>
     </div>
 
     <h3 class="sub" id="phd-ex">練習</h3>
@@ -252,6 +303,12 @@ s.t. u₁ + 3u₃ ≥ 3　（A 的利潤要被工時價值蓋住）
     <h2>實務層：主生產計畫的 LP 核心</h2>
     <p class="lead">把兩變數的產品組合放大成真實工廠的規模，從 ERP 讀資料、選求解演算法，並且知道影子價格在什麼範圍內才能拿去跟主管講。</p>
 
+    <div class="plain">
+      <span class="tag">白話先講</span>
+      <p>真實工廠有幾十種產品、幾十個工站、好幾週，變數成千上萬，畫不出圖，只能交給 solver。這一層學三件事：</p>
+      <p>① 數字從哪來：從 <b>ERP</b>（企業管理訂單、庫存、工時的資料庫系統）讀，不要手打。② 用哪種算法比較快。③ 影子價格就像「批發價」，只在某個數量範圍內有效，超過就不準了。</p>
+    </div>
+
     <div class="card">
       <div class="lvl">APS-lite 零件</div>
       <div class="aps-map"><span>ERP 工單</span><i>→</i><span class="on">MILP / CP-SAT 排程</span><i>→</i><span>Tabu 改善</span><i>→</i><span>甘特圖與 KPI</span></div>
@@ -262,8 +319,8 @@ s.t. u₁ + 3u₃ ≥ 3　（A 的利潤要被工時價值蓋住）
       <div class="lvl">背景與定義</div>
       <h3>真實規模、演算法選擇、資料來源</h3>
       <p><b>規模</b>：50 個產品 × 20 個工站 × 12 週，變數與限制都是數千到數萬條，畫不出圖，只能靠 solver 與報表。</p>
-      <p><b>演算法</b>：Gurobi 的 <code>Method</code> 可選 primal simplex（0）、dual simplex（1）、barrier（2）。大型 LP 常用 barrier；what-if 改一個 RHS 重解時，用 dual simplex 從上一個基底暖啟動最快。barrier 關掉 crossover（<code>Crossover=0</code>）比較快，但沒有基底，就拿不到 RHS 敏感度範圍（<code>SARHSLow</code>、<code>SARHSUp</code>）。</p>
-      <p><b>資料</b>：產能不是寫死的 18，而是 ERP 工作日曆的班別工時，扣掉保養，再乘上稼動率（OEE）；利潤來自料號主檔的售價與標準成本。單位要統一（全用小時或全用分鐘），係數範圍過大會引起數值問題。</p>
+      <p><b>演算法</b>：Gurobi 的 <code>Method</code> 可選 primal simplex（0）、dual simplex（1）、barrier（2）。大型 LP 常用 barrier；what-if 改一個 <b>RHS</b>（限制式右邊的數字，例如產能 18）重解時，用 dual simplex 從上一個基底<b>暖啟動</b>（從上次的答案接著算，不從零開始）最快。barrier 關掉 crossover（<code>Crossover=0</code>）比較快，但沒有基底，就拿不到 RHS 敏感度範圍（<code>SARHSLow</code>、<code>SARHSUp</code>）。</p>
+      <p><b>資料</b>：產能不是寫死的 18，而是 ERP 工作日曆的班別工時，扣掉保養，再乘上稼動率（OEE，機台真正在生產的時間比例）；利潤來自料號主檔的售價與標準成本。單位要統一（全用小時或全用分鐘），係數範圍過大會引起數值問題。</p>
     </div>
 
     <div class="card">
@@ -295,6 +352,15 @@ for s, g in rout.groupby("station"):
         <tr><td>超大型、只要計畫數字</td><td>barrier，<code>Crossover=0</code></td><td>最快，但沒有敏感度範圍，報告要註明</td></tr>
       </table>
       <p>實際秒數因模型而異，用 benchmark 腳本在自己的資料上量，寫進 Benchmark 報告。</p>
+    </div>
+
+    <div class="memo">
+      <span class="tag">記住這幾句</span>
+      <ol>
+        <li>產能 = (班別工時 − 保養) × 稼動率，從 ERP 讀，不手打。</li>
+        <li>影子價格只在適用範圍內成立，報表一定要附上範圍。</li>
+        <li>要解釋用 barrier + crossover；只要速度就關 crossover；what-if 用 dual simplex 暖啟動。</li>
+      </ol>
     </div>
 
     <h3 class="sub">練習</h3>
@@ -343,16 +409,17 @@ const steps = [
   {
     kind: "情境", title: "這週要生產多少？",
     html: `<p>工廠做兩種產品：A 每件賺 <b>3</b> 千元，B 每件賺 <b>5</b> 千元。</p>
-      <p>A 要經過 A 專用線，B 要經過 B 專用線，兩者都要經過共用的烤漆線。每條線每週的工時有限。</p>
-      <p>右圖每一個點都是一種生產計畫，例如 (1, 1) 表示 A、B 各做 1 件。問題是：哪一個點賺最多？</p>`,
+      <p>A 要經過「A 專用線」，B 要經過「B 專用線」，兩種都要經過共用的「烤漆線」。每條線每週能用的時間有限。</p>
+      <p>右圖每一個點都是一種生產計畫，例如 (1, 1) 表示 A、B 各做 1 件。哪一個點最賺錢？</p>`,
     enter: ({ scene }) => LPG.draw(scene, { points: [{ p: [1, 1], label: "(1, 1) 利潤 8" }, { p: [3, 5], label: "(3, 5) 利潤 34？", color: "#999" }] }),
   },
   {
     kind: "背景與定義", title: "決策變數與限制式",
-    html: `<p><b>決策變數</b>是你能控制的數字：x = A 的產量，y = B 的產量。</p>
-      <p><b>限制式</b>是資源上限。A 專用線每週 4 小時，每件 A 用 1 小時：</p>
+    html: `<div class="plain">先講清楚兩件事：你能改的是什麼？不能超過什麼？</div>
+      <p><b>決策變數</b>：你可以決定的數字。x = A 做幾件，y = B 做幾件。</p>
+      <p><b>限制式</b>：不能超過的上限。A 專用線每週只有 4 小時，每件 A 用 1 小時，所以：</p>
       <div class="formula">x ≤ 4</div>
-      <p>一條線性不等式把平面切成兩半，綠色那一半的點都符合這條限制。</p>`,
+      <p>這條不等式把平面切成兩半，綠色那一半的點都符合規定。</p>`,
     enter: ({ scene }) => LPG.draw(scene, { cons: [C1], shade: C1 }),
   },
   {
@@ -361,7 +428,8 @@ const steps = [
       <div class="formula">2y ≤ 12　（B 專用線，每件 2 小時）
 3x + 2y ≤ 18　（烤漆線，A 3 小時、B 2 小時）
 x, y ≥ 0</div>
-      <p>同時滿足所有限制的區域叫<b>可行域</b>。線性限制的交集一定是<b>凸多邊形</b>，它的角叫<b>頂點</b>。</p>`,
+      <p>同時符合所有限制的區域叫<b>可行域</b>，也就是所有「做得到」的計畫。</p>
+      <p>直線圍出來的區域一定是<b>凸多邊形</b>（沒有凹進去的地方，任兩點連線都在裡面）。它的角叫<b>頂點</b>。</p>`,
     enter: ({ scene }) => {
       let k = 0, t;
       const show = () => {
@@ -376,17 +444,19 @@ x, y ≥ 0</div>
   },
   {
     kind: "背景與定義", title: "目標函數與等利潤線",
-    html: `<p><b>目標函數</b>是要最大化的量：</p>
+    html: `<div class="plain">等利潤線就像地圖上的等高線：線上每一點賺的錢都一樣。</div>
+      <p><b>目標函數</b>：要讓它越大越好的量，這裡是總利潤：</p>
       <div class="formula">max z = 3x + 5y</div>
-      <p>固定 z，例如 z = 15，所有利潤剛好 15 的點排成一條直線，叫<b>等利潤線</b>。</p>
-      <p>z 變大，線就往箭頭 c = (3, 5) 的方向平行移動。所以問題變成：<b>這條線最遠能推到哪裡，還碰得到可行域？</b></p>`,
+      <p>先固定利潤，例如 z = 15。所有剛好賺 15 的點排成一條直線，叫<b>等利潤線</b>。</p>
+      <p>z 越大，線就往箭頭 (3, 5) 的方向平移。問題變成：<b>這條線最遠能推到哪裡，還碰得到可行域？</b></p>`,
     enter: ({ scene }) => LPG.draw(scene, { cons: CONS, shade: "region", obj: { c, z: 15 }, arrow: c, dash: true }),
   },
   {
     kind: "範例 1", title: "把等利潤線推到底",
-    html: `<p>看動畫：等利潤線從 z = 0 往外推，最後一刻碰到可行域的地方，就是最佳解。</p>
+    html: `<p>看動畫：等利潤線從 z = 0 往外推。最後一刻還碰得到可行域的地方，就是最佳解。</p>
       <p>它停在頂點 <b>(2, 6)</b>，z = <b>36</b>。</p>
-      <p><b>LP 基本定理</b>：若最佳解存在，一定有一個最佳解落在可行域的頂點上。所以只要找頂點，不用找整個區域。</p>`,
+      <div class="plain">像拿一把尺平推過一張紙，最後離開紙的地方，一定是紙的角（或剛好整條邊）。</div>
+      <p><b>LP 基本定理</b>：只要有最佳解，就一定有一個落在頂點上。所以只要檢查角，不用檢查整塊區域。</p>`,
     enter: ({ scene }) => LPG.animate(2600, t => LPG.draw(scene, { cons: CONS, shade: "region", obj: { c, z: 36 * t }, dash: true, points: t === 1 ? [vtx(sol.best, ACC, true)] : [] }),
       () => LPG.draw(scene, { cons: CONS, shade: "region", obj: { c, z: 36 }, dash: true, points: [{ p: sol.best, label: "最佳 (2, 6)", color: ACC, bold: true, r: 7 }] })),
   },
@@ -394,7 +464,7 @@ x, y ≥ 0</div>
     kind: "先想再看", title: "B 的利潤掉到 1 千元",
     html: `<p>市場價格變了：目標函數變成 <b>max 3x + 1y</b>。可行域不變，最佳頂點會變成哪一個？</p>`,
     quiz: { options: ["還是 (2, 6)", "(4, 3)", "(0, 6)", "(4, 0)"], answer: 1, hint: "再想想：沿著新的利潤方向 (3, 1) 推等利潤線，最後碰到的是哪個角？",
-      explain: "答對。等利潤線變得比較陡（c = (3, 1) 偏向 x 軸），被推到 (4, 3) 才離開可行域，z = 15。目標係數改變時，可行域不動，換的是哪個頂點勝出。" },
+      explain: "答對。B 變不賺錢，利潤方向 (3, 1) 偏向 x 軸，等利潤線變陡，推到 (4, 3) 才離開可行域，z = 15。記住：利潤改變時，區域不動，換的是哪個角勝出。" },
     enter: ({ scene }) => LPG.draw(scene, { cons: CONS, shade: "region", dash: true, points: sol.vertices.map(p => vtx(p)) }),
     onAnswer: ({ scene }) => LPG.animate(2000, t => LPG.draw(scene, { cons: CONS, shade: "region", dash: true, obj: { c: [3, 1], z: 15 * t }, arrow: [3, 1] }),
       () => LPG.draw(scene, { cons: CONS, shade: "region", dash: true, obj: { c: [3, 1], z: 15 }, points: [{ p: [4, 3], label: "新最佳 (4, 3)", color: ACC, bold: true, r: 7 }] })),
@@ -403,7 +473,8 @@ x, y ≥ 0</div>
     kind: "範例 2", title: "單形法：沿著頂點往上爬",
     html: `<p>頂點只有有限個，最笨的做法是全部算一遍：</p>
       <table class="mini-table" id="vt"><tr><th>頂點 (x, y)</th><th>z = 3x + 5y</th></tr></table>
-      <p><b>單形法</b>更聰明：從 (0, 0) 出發，每次沿一條邊走到相鄰且 z 更大的頂點，走不動就是最佳。這裡只走 2 步：(0,0) → (0,6) → (2,6)。</p>`,
+      <p><b>單形法</b>更聰明：從 (0, 0) 出發，每次沿著邊走到隔壁、而且更賺的角，走不動就停。像爬山每一步都往上，到山頂就停。這裡只走 2 步：(0,0) → (0,6) → (2,6)。</p>
+      <p style="font-size:14px;color:var(--muted)">為什麼「附近最高」就是「全部最高」？因為可行域沒有凹洞，不會有假山頂。</p>`,
     enter: ({ scene, text }) => {
       const order = [[0, 0], [0, 6], [2, 6]], vt = text.querySelector("#vt");
       const rows = sol.vertices.slice().sort((p, q) => LPG.dot(c, p) - LPG.dot(c, q));
@@ -449,9 +520,10 @@ x, y ≥ 0</div>
   },
   {
     kind: "小結", title: "這一課你學會了",
-    html: `<p>✓ 決策變數、限制式、可行域、目標函數的定義</p>
-      <p>✓ 最佳解一定可以在頂點找到，單形法沿頂點往上爬</p>
-      <p>✓ 目標係數改變會換頂點；限制右邊改變會移動頂點，速度就是影子價格</p>
+    html: `<div class="memo"><span class="tag">口訣</span><p class="rhyme">限制圍成區，推線到角落</p>
+        <ol><li>先寫變數和限制，畫出「做得到」的區域。</li><li>把等利潤線往外推，最後碰到的角就是答案。</li><li>利潤變了換角；產能變了角會移動，移動帶來的利潤就是影子價格。</li></ol></div>
+      <p>✓ 決策變數、限制式、可行域、目標函數</p>
+      <p>✓ 單形法：從角走到更賺的隔壁角，走不動就是最佳</p>
       <p>下一步：往下做 3 題練習，再用 gurobipy 驗證同一個答案，最後寫出你的 5 句展示說明。</p>`,
     enter: ({ scene }) => LPG.draw(scene, { cons: CONS, shade: "region", obj: { c, z: 36 }, dash: true, points: sol.vertices.map(p => vtx(p, p[0] === 2 && p[1] === 6 ? ACC : "#1d1d1b", p[0] === 2 && p[1] === 6)) }),
   },
