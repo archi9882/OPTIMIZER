@@ -14,6 +14,7 @@ Gogogo
 | `notebooks/exercises/` | **每一題練習一本 notebook**（大學生／碩士生／博士生／實務，每課 12 題），含解題骨架、自動檢查、參考解答與迭代動畫；索引見 `notebooks/exercises/README.md` |
 | `tools/build_exercise_notebooks.py` | 從 `tools/exercise_specs_*.py` 產生練習 notebook；`--test` 會執行每題參考解答，確認答案和網站一致 |
 | `requirements.txt` | 本機執行 notebook 需要的套件 |
+| `Dockerfile`、`docker-compose.yml` | 用 Docker 跑 JupyterLab 的本機環境 |
 | `site/` | 互動教學網站（GitHub Pages），分步動畫、練習自動檢查、展示範例；說明見 `site/README.md`。**新課 PR 需在 `site/js/updates.js` 加一筆提醒紀錄**，網站右上角鈴鐺才會顯示新課與 PR 連結 |
 
 ## 怎麼跑 notebook
@@ -38,6 +39,16 @@ source .venv/bin/activate          # Windows：.venv\Scripts\activate
 pip install -r requirements.txt
 jupyter lab notebooks/
 ```
+
+**或用 Docker（不用在本機裝 Python）：**
+
+```bash
+docker compose up --build
+```
+
+打開 http://localhost:8888 就是 JupyterLab，repo 整個掛進容器，改過的 notebook 和 `portfolio/` 的圖都會留在本機。停止用 `Ctrl+C`，或 `docker compose down`。
+
+Gurobi 授權不會放進 repo 或映像檔。pip 版的限制授權不需設定；要跑大模型時，把自己申請的 `gurobi.lic`（學術授權或 WLS 授權）放在 repo 根目錄，再取消 `docker-compose.yml` 裡 `GRB_LICENSE_FILE` 那幾行的註解。`.gitignore` 已排除 `gurobi.lic`，不會被提交。注意：一般的學術授權綁定單一機器，在容器裡通常無法啟用，容器要用 Gurobi 的 WLS（Web License Service）學術授權。
 
 模型超過 pip 版授權的規模時，到 Gurobi 網站申請免費學術授權，用 `grbgetkey` 啟用；或改用 `requirements.txt` 裡的開源求解器 HiGHS（`highspy`）與 OR-Tools。
 
