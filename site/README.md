@@ -16,7 +16,9 @@
 | `js/lp.js` | 兩變數 LP 的幾何工具與 SVG 繪圖 |
 | `js/tiers.js` | 課程頁的「大學生／碩士生／博士生／實務」分頁切換，`?tier=grad`、`?tier=phd`、`?tier=pro` 可直接分享某一層 |
 | `js/stepper.js` | 迭代動畫元件（上一步、播放、下一步、時間軸），一頁可放多個，用在博士生層的演算法迭代 |
-| `js/graph.js` | 加權圖的 Dijkstra（含事件紀錄）與 SVG 繪圖 |
+| `js/graph.js` | 加權圖的 Dijkstra（含事件紀錄）與 SVG 繪圖（邊可用 `label`、`color`、`dash` 標出題目改動的地方） |
+| `js/figs.js` | 範例與練習旁的示意圖工具：座標圖、長條、甘特圖、方塊流程圖、熱度矩陣；`FIG.render` 依 `data-fig` 名稱畫圖 |
+| `js/figs-<課程>.js` | 各課每個範例與練習的示意圖（`figs-dijkstra.js`、`figs-lp.js`、`figs-bigm.js`），在課程頁的主程式之後載入 |
 | `lessons/dijkstra.html` | 階段 1：Dijkstra 最短路徑 |
 | `lessons/lp-vertex.html` | 完整示範課：LP 最佳頂點 |
 
@@ -48,6 +50,19 @@
 每課開頭的 `.colab-btn` 按鈕連到 `notebooks/<課名>.ipynb`，新課要一併建立 notebook。
 
 新課照抄任一課的 `.tier-tabs` 與四個 `.tier-panel`，練習 id 用 `e1`–`e3`（大學生）、`g1`–`g3`（碩士生）、`d1`–`d3`（博士生）、`p1`–`p3`（實務），並載入 `js/tiers.js`、`js/stepper.js`。
+
+## 每個範例與練習都要有圖
+
+大學生層的主範例在分步動畫裡；其餘每個「範例」卡片與每題練習，都放一張示意圖，格式：
+
+```html
+<figure class="fig"><div class="fig-svg" data-fig="dj-e1"></div><figcaption><b class="look">看圖</b>白話說明：圖上該看哪裡</figcaption></figure>
+```
+
+- 圖在 `js/figs-<課程>.js` 的 `FIG.render({ "dj-e1": el => ... })` 裡畫，優先重用 `GR.draw`、`LPG.draw`、`BM.*` 與 `FIG` 的工具，保持同一套顏色
+- 練習的圖只畫題目情境（改了哪條邊、哪條限制），**不畫出答案**
+- 說明寫給高中生：先說圖上每個顏色是什麼，再說要看哪裡
+- 兩張圖並排用 `.fig-row`，手機上會自動上下疊
 
 ## 每題練習的 Colab
 

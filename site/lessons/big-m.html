@@ -55,6 +55,7 @@
       <div class="lvl">大學生 · 基礎</div>
       <h3>產品 A 與 B 最多只能生產其中一種</h3>
       <p>A 每件賺 4 千元、最多 6 件；B 每件賺 3 千元、最多 9 件。兩者共用模具，只能選一種生產：<code>x_A ≤ 6 y_A</code>、<code>x_B ≤ 9 y_B</code>、<code>y_A + y_B ≤ 1</code>。最大利潤是多少（千元）？</p>
+      <figure class="fig"><div class="fig-svg" data-fig="bm-e1"></div><figcaption><b class="look">看圖</b>兩個桶子是兩種產品，格子數是最多能做幾件。模具只有一套，開關只能撥向一邊：比比看「A 做滿」和「B 做滿」各賺多少。</figcaption></figure>
       <div class="answer-row"><input type="number" step="any" placeholder="z = ?"><button>檢查</button><span class="msg"></span></div>
       <details><summary>提示</summary>y 只有三種組合：(0, 0)、(1, 0)、(0, 1)。每種組合下 x 取多少最好？在 notebook 裡用 <code>assert min(xA.X, xB.X) == 0</code> 檢查至少一個產量為 0。</details>
     </div>
@@ -63,6 +64,7 @@
       <div class="lvl">大學生 · 應用</div>
       <h3>M 放大之後，LP 鬆弛上界變成多少</h3>
       <p>單一機台：每件賺 5 千元，開機固定成本 20 千元，產能 8 件，<code>max 5x − 20y</code>。真正的最佳利潤是 20。如果有人把限制寫成 <code>x ≤ 20y</code>（M = 20），LP 鬆弛（把 y 放寬成 0 到 1 的實數）給出的上界是多少？</p>
+      <figure class="fig"><div class="fig-svg" data-fig="bm-e2"></div><figcaption><b class="look">看圖</b>藍線是 x = 20y。M 越大，藍線越平，橘色的鬆弛區域往右下角多出一塊：x 做滿 8 件時，y 只要開到 8/20 就夠。只付「0.4 次」固定成本，算出來的利潤當然比真的高。</figcaption></figure>
       <div class="answer-row"><input type="number" step="any" placeholder="上界 = ?"><button>檢查</button><span class="msg"></span></div>
       <details><summary>提示</summary>鬆弛後 x 仍然做滿 8 件，y 只要滿足 <code>8 ≤ 20y</code> 就好，所以 y = 8/20。代入目標函數。</details>
     </div>
@@ -71,6 +73,7 @@
       <div class="lvl">大學生 · 延伸</div>
       <h3>固定成本多高，只開一台反而比較便宜</h3>
       <p>回到範例 1 的三台機台（需求 10 件）。每台的開機固定成本都是 f。f 至少要多少（千元），「只開 M3」的總成本才會小於或等於「開 M1 + M2」？</p>
+      <figure class="fig"><div class="fig-svg" data-fig="bm-e3"></div><figcaption><b class="look">看圖</b>實心是變動成本，虛線框是開機固定成本 f。左邊多付一個 f，右邊的變動成本多 26。f 要多大，左邊才會比右邊貴？</figcaption></figure>
       <div class="answer-row"><input type="number" step="any" placeholder="f = ?"><button>檢查</button><span class="msg"></span></div>
       <details><summary>提示</summary>開 M1 + M2：變動成本 6×2 + 4×3，加上 2f。只開 M3：變動成本 10×5，加上 f。解不等式，再用第 4 步的滑桿驗證開機台數在哪裡從 2 變 1。</details>
     </div>
@@ -184,6 +187,7 @@ portfolio/big-m.gif                # 這一課的成果動畫：M 變大，鬆�
       <div class="lvl">範例 1</div>
       <h3>單一機台：M = 產能時就是凸包</h3>
       <p>可行點是 {(0, 0)} 加上線段 {(x, 1) : 0 ≤ x ≤ U}。這兩塊的凸包正好是 <code>0 ≤ x ≤ U·y, 0 ≤ y ≤ 1</code>：頂點 (0, 0)、(0, 1)、(U, 1) 都是整數 y。所以大學生層第 6 步把 M 拉到 8（= 產能）時，鬆弛上界剛好等於真解 20，差距 0%。M &gt; U 時多出頂點 (U, U/M)，y 不是整數，差距就出現了。</p>
+      <figure class="fig"><div class="fig-svg" data-fig="bm-g-hull"></div><figcaption><b class="look">看圖</b>M 等於產能 8 時，橘色鬆弛區正好是 (0, 0)、(0, 1)、(8, 1) 三個角圍成的三角形。三個角的 y 都是 0 或 1，沒有「開一半」的角：橡皮筋剛好貼住釘子。</figcaption></figure>
     </div>
 
     <div class="card">
@@ -191,12 +195,14 @@ portfolio/big-m.gif                # 這一課的成果動畫：M 變大，鬆�
       <h3>每塊都緊，合起來不一定緊：用切割補上</h3>
       <p>兩台機台產能都是 6，需求 10，開機固定成本各 30，變動成本每件 2。每條 <code>x<sub>k</sub> ≤ 6y<sub>k</sub></code> 都已經是最緊的 M，但 LP 鬆弛會讓 y<sub>1</sub> + y<sub>2</sub> = 10/6 ≈ 1.67，只付 1.67 次固定成本。</p>
       <p>觀察：任何一台的產能都不到 10，所以兩台一定都要開，<code>y<sub>1</sub> + y<sub>2</sub> ≥ 2</code> 是有效不等式（cover 型切割）。它切掉了分數解，LP 下界就等於整數最佳解。</p>
+      <figure class="fig"><div class="fig-svg" data-fig="bm-g-cut"></div><figcaption><b class="look">看圖</b>四個點是 y₁、y₂ 的整數組合，只有右上角「兩台都開」做得出 10 件。橘色三角形是 LP 鬆弛允許的範圍，藍點「各開 0.83 台」最便宜卻不是整數。紫色切割 y₁ + y₂ ≥ 2 把三角形切到只剩右上角。</figcaption></figure>
     </div>
 
     <div class="card">
       <div class="lvl">範例 3</div>
       <h3>排序的 Big-M 天生就弱</h3>
       <p>大學生層範例 3：J1 加工 3、J2 加工 5、M = 8。LP 鬆弛取 z = 0.5，兩條限制各被放寬 4：S<sub>1</sub> = 1、S<sub>2</sub> = 0 同時滿足 ①、②。完工時間下界只有 max(1 + 3, 0 + 5) = 5，真解是 8。這個下界就只是「最長那張工單的加工時間」，對分支幾乎沒幫助。這就是排程題中規模以上改用 CP-SAT 的 <code>NoOverlap</code> 或 time-indexed 建模的理論原因。</p>
+      <figure class="fig"><div class="fig-svg" data-fig="bm-g-seq"></div><figcaption><b class="look">看圖</b>上排是 LP 鬆弛：z 取 0.5，兩條排序限制都被放寬，J1 和 J2 可以在同一台機台上疊著做，算出來 5 小時就完工。下排是真正一次只做一張的排程，要 8 小時。鬆弛的估計差太多，幫不上忙。</figcaption></figure>
     </div>
 
     <div class="memo">
@@ -214,6 +220,7 @@ portfolio/big-m.gif                # 這一課的成果動畫：M 變大，鬆�
       <div class="lvl">碩士生 · 基礎</div>
       <h3>範例 2 的 LP 鬆弛值</h3>
       <p>不加切割，只用 <code>x<sub>k</sub> ≤ 6y<sub>k</sub></code>，範例 2 的 LP 鬆弛最低總成本是多少？</p>
+      <figure class="fig"><div class="fig-svg" data-fig="bm-g1"></div><figcaption><b class="look">看圖</b>橘色三角形是鬆弛允許的 (y₁, y₂)。總成本 = 30 × (y₁ + y₂) + 20，所以要在橘色區域裡找 y₁ + y₂ 最小的地方，也就是靠左下的那條斜邊。</figcaption></figure>
       <div class="answer-row"><input type="number" step="any" placeholder="下界 = ?"><button>檢查</button><span class="msg"></span></div>
       <details><summary>提示</summary>鬆弛時 y<sub>k</sub> = x<sub>k</sub>/6 最省，總成本 = 30 × (10/6) + 2 × 10。</details>
     </div>
@@ -221,6 +228,7 @@ portfolio/big-m.gif                # 這一課的成果動畫：M 變大，鬆�
       <div class="lvl">碩士生 · 應用</div>
       <h3>加上切割之後</h3>
       <p>加入 <code>y<sub>1</sub> + y<sub>2</sub> ≥ 2</code> 之後，LP 鬆弛的值是多少？</p>
+      <figure class="fig"><div class="fig-svg" data-fig="bm-g2"></div><figcaption><b class="look">看圖</b>紫色圈是加上切割之後唯一剩下的點。把它代入總成本 30 × (y₁ + y₂) + 2 × 10。</figcaption></figure>
       <div class="answer-row"><input type="number" step="any" placeholder="下界 = ?"><button>檢查</button><span class="msg"></span></div>
       <details><summary>提示</summary>y 被逼到兩個都是 1。</details>
     </div>
@@ -228,6 +236,7 @@ portfolio/big-m.gif                # 這一課的成果動畫：M 變大，鬆�
       <div class="lvl">碩士生 · 延伸</div>
       <h3>排序鬆弛的下界</h3>
       <p>J1 加工 4 小時、J2 加工 6 小時，M = 10，用大學生層的兩條排序限制。LP 鬆弛（z 可以是 0 到 1 的實數）時，完工時間 C<sub>max</sub> 的最小值是多少？真解是 10。</p>
+      <figure class="fig"><div class="fig-svg" data-fig="bm-g3"></div><figcaption><b class="look">看圖</b>這是真正的排程：J1 做完才換 J2，共 10 小時。LP 鬆弛把 z 放成 0.5，兩條限制各多出 M/2 = 5 小時的空間，兩張工單就能部分重疊。算算看最早能多早完工。</figcaption></figure>
       <div class="answer-row"><input type="number" step="any" placeholder="C_max = ?"><button>檢查</button><span class="msg"></span></div>
       <details><summary>提示</summary>取 z = 0.5，兩條限制各多出 5。C<sub>max</sub> 至少是 S<sub>2</sub> + 6。</details>
     </div>
@@ -269,6 +278,7 @@ portfolio/big-m.gif                # 這一課的成果動畫：M 變大，鬆�
       <p>大學生層範例 3：J1 加工 3、J2 加工 5，要最小化完工時間 C<sub>max</sub> ≥ S<sub>1</sub> + 3、C<sub>max</sub> ≥ S<sub>2</sub> + 5。析取寫法：令 z<sub>1</sub> = t 表示 J1 先做，複製開工時間，</p>
       <div class="formula">S = S<sup>1</sup> + S<sup>2</sup>,　S<sup>1</sup><sub>2</sub> ≥ S<sup>1</sup><sub>1</sub> + 3t,　S<sup>2</sup><sub>1</sub> ≥ S<sup>2</sup><sub>2</sub> + 5(1 − t)</div>
       <p>LP 鬆弛逼出 S<sub>2</sub> ≥ 3t、S<sub>1</sub> ≥ 5(1 − t)，所以 C<sub>max</sub> ≥ max(8 − 5t, 5 + 3t)，在 t = 3/8 時最小，下界 <b>6.125</b>。Big-M 寫法不管 M 取多少，下界都是 5（碩士生層範例 3），真解是 8。凸包寫法縮小了一半以上的差距，但沒有補滿，因為 C<sub>max</sub> 的限制在析取外面。</p>
+      <figure class="fig"><div class="fig-svg" data-fig="bm-d-env"></div><figcaption><b class="look">看圖</b>藍虛線是 J1 最早能完工的時間，黃虛線是 J2 的；完工時間要看比較晚的那個，所以是橘色折線。橘線的最低點 6.125 就是新的下界，夾在 Big-M 的 5 和真解 8 中間。</figcaption></figure>
     </div>
 
     <div class="card">
@@ -282,6 +292,7 @@ portfolio/big-m.gif                # 這一課的成果動畫：M 變大，鬆�
         <tr><th>倉庫 3</th><td>8</td><td>7</td><td>2</td><td>3</td></tr>
       </table>
       <p>「沒開倉就不能服務」有兩種寫法。<b>弱</b>：每個倉庫一條 Σ<sub>j</sub> x<sub>ij</sub> ≤ 4·y<sub>i</sub>（M = 4）。<b>強</b>：每對一條 x<sub>ij</sub> ≤ y<sub>i</sub>（M = 1）。兩者的整數解完全一樣，最佳都是只開倉庫 2，總成本 32。強建模的 LP 鬆弛直接等於 32；弱建模的 LP 鬆弛會把 y 開成分數。限制條數從 3 條變 12 條，下界卻好很多：限制多不一定比較慢。</p>
+      <figure class="fig"><div class="fig-svg" data-fig="bm-d-site"></div><figcaption><b class="look">看圖</b>左邊 3 個候選倉庫，右邊 4 個客戶，線上的數字是服務成本。最佳是只開倉庫 2（固定 10），四個客戶都給它服務：7 + 3 + 4 + 8 = 22，總共 32。</figcaption></figure>
     </div>
 
     <div class="memo">
@@ -299,6 +310,7 @@ portfolio/big-m.gif                # 這一課的成果動畫：M 變大，鬆�
       <div class="lvl">博士生 · 基礎</div>
       <h3>固定成本 10 時的最佳乘數</h3>
       <p>範例 1 的固定成本改成 f = 10，其他不變。拉格朗日對偶的最佳乘數 λ* 是多少（千元／件，四捨五入到小數第 2 位）？</p>
+      <figure class="fig"><div class="fig-svg" data-fig="bm-d1"></div><figcaption><b class="look">看圖</b>λ 是「每件需求的罰款」。罰款高過一台機台的全包成本（藍 + 黃），開那台就划算。照全包成本由低到高開機，產能湊滿 10 件的那一台，決定 λ 停在哪裡。</figcaption></figure>
       <div class="answer-row"><input type="number" step="any" placeholder="λ* = ?"><button>檢查</button><span class="msg"></span></div>
       <details><summary>提示</summary>每台機台的子問題：f + (c<sub>k</sub> − λ)·cap<sub>k</sub> &lt; 0 才開機。寫出 L(λ) 的每一段斜率，斜率由正轉負的地方就是 λ*。notebook 會畫出 L(λ) 並跑次梯度法動畫。</details>
     </div>
@@ -306,6 +318,7 @@ portfolio/big-m.gif                # 這一課的成果動畫：M 變大，鬆�
       <div class="lvl">博士生 · 應用</div>
       <h3>析取凸包的下界</h3>
       <p>J1 加工 4 小時、J2 加工 6 小時（碩士生層練習 3 的資料）。用範例 2 的析取凸包寫法，LP 鬆弛給出的 C<sub>max</sub> 下界是多少？（Big-M 給 6，真解是 10。）</p>
+      <figure class="fig"><div class="fig-svg" data-fig="bm-d2"></div><figcaption><b class="look">看圖</b>換成 J1 4 小時、J2 6 小時。兩條虛線交叉的地方就是橘色折線的最低點，算出那裡的高度。</figcaption></figure>
       <div class="answer-row"><input type="number" step="any" placeholder="C_max = ?"><button>檢查</button><span class="msg"></span></div>
       <details><summary>提示</summary>照範例 2 推：C<sub>max</sub> ≥ max(4 + 6(1 − t), 6 + 4t)，找兩條線的交點。</details>
     </div>
@@ -313,6 +326,7 @@ portfolio/big-m.gif                # 這一課的成果動畫：M 變大，鬆�
       <div class="lvl">博士生 · 延伸</div>
       <h3>弱建模的 LP 下界</h3>
       <p>範例 3 的倉庫選址，用<b>弱</b>建模（Σ<sub>j</sub> x<sub>ij</sub> ≤ 4·y<sub>i</sub>）把 y 放寬成 0 到 1 的實數。LP 鬆弛的最低總成本是多少？</p>
+      <figure class="fig"><div class="fig-svg" data-fig="bm-d3"></div><figcaption><b class="look">看圖</b>LP 鬆弛下，每個客戶都去找最便宜的倉庫（橘線）。弱建模只要求 y 開到「服務的客戶數 ÷ 4」，所以固定成本只付一部分。把服務成本和打折後的固定成本加起來。</figcaption></figure>
       <div class="answer-row"><input type="number" step="any" placeholder="下界 = ?"><button>檢查</button><span class="msg"></span></div>
       <details><summary>提示</summary>鬆弛時每個客戶都找最便宜的倉庫服務，y<sub>i</sub> 只要開到「服務的客戶數 / 4」。notebook 用 scipy 的 HiGHS 把兩種建模都解一次，算出差距。</details>
     </div>
@@ -357,6 +371,7 @@ def big_m(machine):
     g = jobs[jobs.machine == machine]
     return min(g.proc_hrs.sum() + (len(g) - 1) * setup[machine], horizon[machine])   # 取最緊的那個</code></pre>
       <p>測試要檢查兩件事：M 不小於任何可行排程需要的值（否則誤殺可行解），以及 M 不會比這個公式更大。</p>
+      <figure class="fig"><div class="fig-svg" data-fig="bm-p-m"></div><figcaption><b class="look">看圖</b>左邊是這週真的要做的工作（加工 + 換線），右邊是機台最多能開多久。M 取兩者中比較小的那個（橘線），夠用又不會太鬆。</figcaption></figure>
     </div>
 
     <div class="card">
@@ -369,12 +384,14 @@ def big_m(machine):
         <tr><td>300</td><td>44,850</td><td>Tabu Search，以 CP-SAT 或派工規則的解當起點</td></tr>
       </table>
       <p>分界點要用自己的資料量，寫進 Benchmark 報告與 ADR，不要照抄這張表。</p>
+      <figure class="fig"><div class="fig-svg" data-fig="bm-p-scale"></div><figcaption><b class="look">看圖</b>縱軸每往上一格就多 10 倍。工單從 10 張變 300 張（30 倍），排序變數卻從 45 個變成 44,850 個（約 1,000 倍），所以要換解法。</figcaption></figure>
     </div>
 
     <div class="card">
       <div class="lvl">範例 3</div>
       <h3>幽靈產量：容差乘上 M</h3>
       <p>某版本把開機限制寫成 <code>x ≤ 1e6 · y</code>。報表顯示 M2 沒開機，但產量欄是 7 件。原因：y = 7 × 10<sup>−6</sup> 小於 <code>IntFeasTol</code>，被當成 0，而 M·y = 7。修法：M 改成產能、或改用指示限制，並在可行性檢查器加一條「y = 0 的機台產量必須是 0」。</p>
+      <figure class="fig"><div class="fig-svg" data-fig="bm-p-ghost"></div><figcaption><b class="look">看圖</b>solver 把很小的 y 當成 0，報表就寫「沒開機」。可是限制式 x ≤ M·y 裡，這個很小的數乘上一百萬，就放行了 7 件。M 改成產能，漏洞就小到可以忽略。</figcaption></figure>
     </div>
 
     <div class="memo">
@@ -392,6 +409,7 @@ def big_m(machine):
       <div class="lvl">實務 · 基礎</div>
       <h3>排序變數有幾個</h3>
       <p>一台 CNC 這週有 40 張工單。用 Big-M 排序建模，需要幾個二元排序變數？</p>
+      <figure class="fig"><div class="fig-svg" data-fig="bm-p1"></div><figcaption><b class="look">看圖</b>每個點是一張工單，每一條線是一個「誰先做」的開關。數線的方法：每張工單和其他每一張各連一次，再除以 2（因為 A–B 和 B–A 是同一條）。</figcaption></figure>
       <div class="answer-row"><input type="number" step="any" placeholder="個數 = ?"><button>檢查</button><span class="msg"></span></div>
       <details><summary>提示</summary>n(n − 1)/2。</details>
     </div>
@@ -399,6 +417,7 @@ def big_m(machine):
       <div class="lvl">實務 · 應用</div>
       <h3>從資料算 M</h3>
       <p>某機台本週 4 張工單，加工時間 3、5、2、6 小時，任兩張之間換線最多 1 小時；工作日曆給這台機台 40 小時。依範例 1 的公式，M 是多少？</p>
+      <figure class="fig"><div class="fig-svg" data-fig="bm-p2"></div><figcaption><b class="look">看圖</b>上排是這週要做的 4 張工單加上中間 3 次換線，下排是工作日曆。M 取兩排中比較短的長度。</figcaption></figure>
       <div class="answer-row"><input type="number" step="any" placeholder="M = ?"><button>檢查</button><span class="msg"></span></div>
       <details><summary>提示</summary>min(加工總和 + (4 − 1) × 1, 40)。</details>
     </div>
@@ -406,6 +425,7 @@ def big_m(machine):
       <div class="lvl">實務 · 延伸</div>
       <h3>幽靈產量最多幾件</h3>
       <p>M = 10<sup>6</sup>，<code>IntFeasTol</code> = 10<sup>−5</sup>。solver 回報 y = 0 的機台，在 <code>x ≤ M·y</code> 下最多可能被排了幾件？</p>
+      <figure class="fig"><div class="fig-svg" data-fig="bm-p3"></div><figcaption><b class="look">看圖</b>和範例 3 同一個算法：solver 能容忍的最大誤差，乘上 M，就是漏洞最大能放行幾件。</figcaption></figure>
       <div class="answer-row"><input type="number" step="any" placeholder="件數 = ?"><button>檢查</button><span class="msg"></span></div>
       <details><summary>提示</summary>M × IntFeasTol。</details>
     </div>
@@ -614,5 +634,7 @@ const LG = (() => {
 createStepper(document.getElementById("bm-lagrange"), LG.frames, LG.draw, { interval: 800 });
 
 </script>
+<script src="../js/figs.js"></script>
+<script src="../js/figs-bigm.js"></script>
 </body>
 </html>

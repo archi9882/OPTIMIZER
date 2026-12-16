@@ -1,5 +1,6 @@
 // 加權圖的 Dijkstra 與 SVG 繪圖。邊預設為無向；directed: true 時只能從 u 走到 v，並畫箭頭。
-// nodes: [{ id, x, y, name }]，edges: [{ u, v, w, directed }]
+// nodes: [{ id, x, y, name }]，edges: [{ u, v, w, directed, label, color, dash }]
+// label 取代邊上顯示的數字（例如 "4/2"、"w"），color 指定邊的顏色，dash: true 畫成虛線（封閉的走道）。
 const GR = (() => {
   const W = 560, H = 460, R = 24;
   let uid = 0;
@@ -60,16 +61,17 @@ const GR = (() => {
 
     g.edges.forEach((e, i) => {
       const a = pos[e.u], b = pos[e.v], k = key(e.u, e.v);
-      let col = C.line, sw = 3, mk = "ink";
+      let col = e.color || C.line, sw = e.color ? 4 : 3, mk = "ink";
       if (treeSet.has(k)) { col = "#9fbfd2"; sw = 4; mk = "blue"; }
       if (pathSet.has(k)) { col = C.acc; sw = 6; mk = "acc"; }
       if (opts.relax && opts.relax.edge === i) { col = opts.relax.ok ? C.green : C.muted; sw = 6; mk = opts.relax.ok ? "green" : "ink"; }
       const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy), ux = dx / len, uy = dy / len;
       const x1 = a.x + ux * R, y1 = a.y + uy * R, x2 = b.x - ux * (R + (e.directed ? 3 : 0)), y2 = b.y - uy * (R + (e.directed ? 3 : 0));
-      s += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="${sw}" stroke-linecap="round" ${e.directed ? `marker-end="url(#${gid}-ar-${mk})"` : ""}/>`;
-      const mx = (a.x + b.x) / 2 - uy * 14, my = (a.y + b.y) / 2 + ux * 14;
-      s += `<rect x="${mx - 15}" y="${my - 12}" width="30" height="22" rx="6" fill="${C.paper}" stroke="${col === C.line ? "#e2dfd0" : col}"/>
-        <text x="${mx}" y="${my + 4}" text-anchor="middle" font-size="14" font-weight="600" fill="${e.w < 0 ? C.acc : C.ink}">${e.w}</text>`;
+      s += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="${sw}" stroke-linecap="round" ${e.dash ? 'stroke-dasharray="8 7"' : ""} ${e.directed ? `marker-end="url(#${gid}-ar-${mk})"` : ""}/>`;
+      const mx = (a.x + b.x) / 2 - uy * 14, my = (a.y + b.y) / 2 + ux * 14, lbl = e.label !== undefined ? String(e.label) : String(e.w);
+      const bw = Math.max(30, lbl.length * 8.5 + 12);
+      s += `<rect x="${mx - bw / 2}" y="${my - 12}" width="${bw}" height="22" rx="6" fill="${C.paper}" stroke="${col === C.line ? "#e2dfd0" : col}"/>
+        <text x="${mx}" y="${my + 4}" text-anchor="middle" font-size="14" font-weight="600" fill="${e.w < 0 ? C.acc : C.ink}">${lbl}</text>`;
     });
 
     g.nodes.forEach(n => {

@@ -220,3 +220,18 @@ table.data th { background: #efede2; }
   .controls .count { min-width: 0; }
   .timeline { order: -1; flex-basis: 100%; }
 }
+
+/* 範例與練習的示意圖（js/figs.js）：圖在上、白話說明在下；兩張圖並排時，手機上改成上下疊 */
+.fig { margin: 12px 0 6px; padding: 10px 12px 8px; background: #fbfaf3; border: 1px solid var(--line); border-radius: 12px; }
+.fig-svg { display: flex; justify-content: center; }
+.fig-svg svg { width: 100%; max-width: 620px; height: auto; max-height: 380px; }
+.fig-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: center; }
+.fig figcaption { font-size: 14.5px; color: var(--ink); border-top: 1px dashed var(--line); margin-top: 6px; padding-top: 8px; }
+.fig figcaption b.look { color: var(--accent); font-weight: 700; margin-right: 4px; }
+.fig .stepper { margin: 0; }
+@media (max-width: 820px) {
+  .fig { padding: 8px 6px 6px; }
+  .fig-row { grid-template-columns: 1fr; }
+  .fig-svg svg { max-height: none; }
+}
+.fig-svg > .stepper { width: 100%; }
