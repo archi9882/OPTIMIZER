@@ -53,6 +53,7 @@
       <div class="lvl">大學生 · 基礎</div>
       <h3>C–D 走道封閉</h3>
       <p>C 與 D 之間的走道施工，暫時不能走，其他走道不變。AGV 從 S 到 T 最短要幾分鐘？</p>
+      <figure class="fig"><div class="fig-svg" data-fig="dj-e1"></div><figcaption><b class="look">看圖</b>灰色虛線是封閉的 C–D。綠色的 S、B、A、C 已經確定，數字和原本一樣。只剩 D 和 T 要重算：D 現在只能從 B 走過去，T 則看「從 C 來」和「從 D 來」哪個先到。</figcaption></figure>
       <div class="answer-row"><input type="number" step="any" placeholder="分鐘 = ?"><button>檢查</button><span class="msg"></span></div>
       <details><summary>提示</summary>前三個確定的節點不受影響：S = 0、B = 2、A = 3、C = 8。D 現在只能從 B 走過去，再比較 C → T 與 D → T 哪個先到。</details>
     </div>
@@ -61,6 +62,7 @@
       <div class="lvl">大學生 · 應用</div>
       <h3>A–C 走道變慢</h3>
       <p>A–C 走道堆了棧板，通過時間從 5 分鐘變成 7 分鐘。S 到 T 的最短時間變成多少？</p>
+      <figure class="fig"><div class="fig-svg" data-fig="dj-e2"></div><figcaption><b class="look">看圖</b>只有黃色那段變慢了，其他走道都一樣。到 C 現在有兩條路：經 A（3 + 7）和經 B（2 + 8），比比看哪條快，再往 T 算下去。</figcaption></figure>
       <div class="answer-row"><input type="number" step="any" placeholder="分鐘 = ?"><button>檢查</button><span class="msg"></span></div>
       <details><summary>提示</summary>重新跑一次 Dijkstra：C 的暫定距離會在「經 A」與「經 B」之間同分。同分不影響最短時間，只影響路徑。</details>
     </div>
@@ -69,6 +71,7 @@
       <div class="lvl">大學生 · 延伸</div>
       <h3>捷徑最多能多慢</h3>
       <p>B–A 這段短走道是目前最短路徑的一部分。它的通過時間最多可以是幾分鐘，S 到 T 的最短路徑仍然可以經過它（與其他路徑同分也算）？</p>
+      <figure class="fig"><div class="fig-svg" data-fig="dj-e3"></div><figcaption><b class="look">看圖</b>橘色是經過 B–A 的走法，到 A 要 2 + w 分鐘；藍色是直走 S–A，要 4 分鐘。把 w 慢慢調大，橘色什麼時候開始輸給藍色？</figcaption></figure>
       <div class="answer-row"><input type="number" step="any" placeholder="分鐘 = ?"><button>檢查</button><span class="msg"></span></div>
       <details><summary>提示</summary>經過 B–A 的話，到 A 要 2 + w；不經過的話，直接走 S–A 要 4。A 之後到 T 的路都一樣，也要確認不經過 A 的路線（例如 S–B–D–T）不會更短。</details>
     </div>
@@ -192,18 +195,21 @@ portfolio/dijkstra.gif             # 這一課的成果動畫</code></pre>
       <div class="lvl">範例 1</div>
       <h3>負權重的反例</h3>
       <p>有向圖：S→A 權重 2、S→B 權重 3、B→A 權重 −2。Dijkstra 先取出 A（距離 2）並把它定案；之後取出 B 才發現 S→B→A 只要 1，但 A 已經定案不再更新。證明中「δ(s, y) ≤ δ(s, u)」這一步在負權重下不成立。</p>
+      <figure class="fig"><div class="fig-svg" data-fig="dj-g-neg"></div><figcaption><b class="look">看圖</b>按 ▶ 一步步看。第 2 步 A 就被蓋章成 2；第 3 步才發現從 B 繞過去只要 1，可是已經改不回來。負數的路會「倒賺」時間，所以先到的不一定最快。</figcaption></figure>
     </div>
 
     <div class="card">
       <div class="lvl">範例 2</div>
       <h3>驗證最短距離的「證書」</h3>
       <p>本課的走道圖算出 d = (S 0, B 2, A 3, C 8, D 10, T 13)。要讓別人相信 13 是最短，不必重跑演算法，只要檢查每條邊都滿足 d<sub>v</sub> ≤ d<sub>u</sub> + w（對偶可行），且有一條路徑每條邊都取等號（S–B–A–C–D–T）。這就是寫獨立可行性檢查器的思路。</p>
+      <figure class="fig"><div class="fig-svg" data-fig="dj-g-cert"></div><figcaption><b class="look">看圖</b>每個點旁邊是 d。橘色路線上每一段都剛好是「下一站的 d = 這一站的 d + 走道時間」，像收據逐項對得上；其他走道都是「≤」，表示找不到更快的捷徑。檢查這兩件事就夠了，不必重跑演算法。</figcaption></figure>
     </div>
 
     <div class="card">
       <div class="lvl">範例 3</div>
       <h3>同一張圖，三種實作的操作次數</h3>
       <p>V = 6、E = 9。陣列版每輪掃 6 個節點找最小，共 6 輪，約 36 次比較；堆積版每條邊最多 push 一次，約 (6 + 9) × log₂6 ≈ 39 次。這麼小的圖差不多，但 V = 10,000、E = 40,000 的廠區路網時，V² = 10<sup>8</sup>，堆積版只要約 7 × 10<sup>5</sup>。</p>
+      <figure class="fig"><div class="fig-svg" data-fig="dj-g-ops"></div><figcaption><b class="look">看圖</b>縱軸每往上一格，數量就乘 100。小圖上兩根柱子差不多高；換成一萬個點的廠區路網，陣列版（橘）比堆積版（藍）多做了一百多倍的比較。</figcaption></figure>
     </div>
 
     <div class="memo">
@@ -221,6 +227,7 @@ portfolio/dijkstra.gif             # 這一課的成果動畫</code></pre>
       <div class="lvl">碩士生 · 基礎</div>
       <h3>反例的真正答案</h3>
       <p>範例 1 中 Dijkstra 回報 S 到 A 是 2。真正的最短距離是多少？</p>
+      <figure class="fig"><div class="fig-svg" data-fig="dj-g1"></div><figcaption><b class="look">看圖</b>箭頭表示只能單向走。把 S → B → A 一路上的數字加起來，和 Dijkstra 給的 2 比比看。</figcaption></figure>
       <div class="answer-row"><input type="number" step="any" placeholder="距離 = ?"><button>檢查</button><span class="msg"></span></div>
       <details><summary>提示</summary>走 S→B→A。</details>
     </div>
@@ -228,6 +235,7 @@ portfolio/dijkstra.gif             # 這一課的成果動畫</code></pre>
       <div class="lvl">碩士生 · 應用</div>
       <h3>有幾條邊是「緊」的</h3>
       <p>在本課的走道圖上，用 d = (S 0, A 3, B 2, C 8, D 10, T 13) 檢查 9 條走道。有幾條滿足 |d<sub>u</sub> − d<sub>v</sub>| = w（取等號）？</p>
+      <figure class="fig"><div class="fig-svg" data-fig="dj-g2"></div><figcaption><b class="look">看圖</b>每個點都標好最短距離 d。對每條走道，算兩端 d 的差，和走道上的數字一樣就是「緊」。</figcaption></figure>
       <div class="answer-row"><input type="number" step="any" placeholder="條數 = ?"><button>檢查</button><span class="msg"></span></div>
       <details><summary>提示</summary>逐條檢查，例如 S–A：|0 − 3| = 3 ≠ 4，不緊。這一題的答案剛好等於 V − 1，因為它們組成一棵樹。</details>
     </div>
@@ -235,6 +243,7 @@ portfolio/dijkstra.gif             # 這一課的成果動畫</code></pre>
       <div class="lvl">碩士生 · 延伸</div>
       <h3>Bellman–Ford 最多鬆弛幾次</h3>
       <p>把 9 條雙向走道看成 18 條有向弧。Bellman–Ford 最多做 V − 1 輪，每輪把所有弧都鬆弛一次。總共最多做幾次鬆弛？</p>
+      <figure class="fig"><div class="fig-svg" data-fig="dj-g3"></div><figcaption><b class="look">看圖</b>一列是一輪，一格是檢查一條有向弧。每條雙向走道要拆成去、回兩條弧來算。</figcaption></figure>
       <div class="answer-row"><input type="number" step="any" placeholder="次數 = ?"><button>檢查</button><span class="msg"></span></div>
       <details><summary>提示</summary>(V − 1) × 弧數。</details>
     </div>
@@ -279,6 +288,7 @@ portfolio/dijkstra.gif             # 這一課的成果動畫</code></pre>
         <tr><th>耗電</th><td>2</td><td>3</td><td>1</td><td>6</td><td>2</td><td>1</td><td>2</td><td>3</td><td>1</td></tr>
       </table>
       <p>最短時間的 S–B–A–C–D–T（13 分）要耗電 13。標籤法在 T 留下三張互不支配的標籤：(13 分, 13 電)、(14 分, 11 電)、(15 分, 5 電)，這就是時間與耗電的 <b>Pareto 前緣</b>：一群「誰也贏不了誰」的選項，想更快就得多耗電，想省電就得慢一點。電量上限 R = 10 時，只有 (15, 5) 可行，答案是 15 分鐘，走 S–B–D–T。</p>
+      <figure class="fig"><div class="fig-svg" data-fig="dj-d-pareto"></div><figcaption><b class="look">看圖</b>橫軸是時間，縱軸是耗電，每個點是一條路線。三個點連成的階梯就是 Pareto 前緣：往左（更快）就得往上（更耗電）。綠色區域是電量 10 以內，只有橘色那條路線在裡面。</figcaption></figure>
     </div>
 
     <div class="memo">
@@ -295,6 +305,7 @@ portfolio/dijkstra.gif             # 這一課的成果動畫</code></pre>
       <div class="lvl">博士生 · 基礎</div>
       <h3>下坡更陡之後的縮減成本</h3>
       <p>範例 1 的 A → C 改成回充 4 單位（耗電 −4），其他弧不變。重新用 Bellman–Ford 算勢能 h 之後，弧 B → C 的縮減成本 w<sup>h</sup>(B, C) 是多少？</p>
+      <figure class="fig"><div class="fig-svg" data-fig="dj-d1"></div><figcaption><b class="look">看圖</b>和範例 1 同一張單向圖，只有 A → C 變成 −4。先照範例 1 的動畫算出每個點的海拔 h，再把 B → C 的長度換成 3 + h(B) − h(C)。</figcaption></figure>
       <div class="answer-row"><input type="number" step="any" placeholder="w^h = ?"><button>檢查</button><span class="msg"></span></div>
       <details><summary>提示</summary>h 從全部 0 開始。A → C 讓 h(C) 變成多少？C → T 會不會接著讓 h(T) 變小？最後代入 3 + h(B) − h(C)。</details>
     </div>
@@ -302,6 +313,7 @@ portfolio/dijkstra.gif             # 這一課的成果動畫</code></pre>
       <div class="lvl">博士生 · 應用</div>
       <h3>電量上限 12 的最短時間</h3>
       <p>延續範例 2，電量上限改成 R = 12。S 到 T 的最短時間是幾分鐘？</p>
+      <figure class="fig"><div class="fig-svg" data-fig="dj-d2"></div><figcaption><b class="look">看圖</b>每條走道標兩個數字：時間／耗電。把範例 2 的三條候選路線沿路加一加，劃掉耗電超過 12 的，剩下的挑最快。</figcaption></figure>
       <div class="answer-row"><input type="number" step="any" placeholder="分鐘 = ?"><button>檢查</button><span class="msg"></span></div>
       <details><summary>提示</summary>看 Pareto 前緣上的三張標籤，挑耗電 ≤ 12 裡時間最短的。notebook 會讓你自己寫出帶支配規則的標籤法，並畫出標籤在各節點逐步增加的動畫。</details>
     </div>
@@ -309,6 +321,7 @@ portfolio/dijkstra.gif             # 這一課的成果動畫</code></pre>
       <div class="lvl">博士生 · 延伸</div>
       <h3>有幾條候選路線不超過 15 分鐘</h3>
       <p>本課的走道圖（只看時間）。用 Yen 演算法依序列出 S 到 T 的簡單路徑，長度 ≤ 15 分鐘的共有幾條？</p>
+      <figure class="fig"><div class="fig-svg" data-fig="dj-d3"></div><figcaption><b class="look">看圖</b>橘色是第 1 短（13 分鐘）。Yen 演算法每次禁掉這條路上的一段，再找最短，就得到第 2、第 3 短……一直數到超過 15 分鐘為止。</figcaption></figure>
       <div class="answer-row"><input type="number" step="any" placeholder="條數 = ?"><button>檢查</button><span class="msg"></span></div>
       <details><summary>提示</summary>第 1 短是 13 分。notebook 裡 <code>nx.shortest_simple_paths</code> 就是 Yen 演算法，依長度遞增產生路徑，數到超過 15 就停。</details>
     </div>
@@ -351,18 +364,21 @@ G = csr_matrix((edges.minutes, (edges.from_node, edges.to_node)), shape=(n, n))
 loc = pd.read_sql("SELECT machine, node FROM machine_location", conn)
 D = dijkstra(G, directed=False, indices=loc.node.values)[:, loc.node.values]    # k × k 搬運時間
 pd.DataFrame(D, index=loc.machine, columns=loc.machine).to_sql("transfer_time", conn, if_exists="replace")</code></pre>
+      <figure class="fig"><div class="fig-row"><div class="fig-svg" data-fig="dj-p-matrix-graph"></div><div class="fig-svg" data-fig="dj-p-matrix"></div></div><figcaption><b class="look">看圖</b>左邊：三台機台放在哪個路口。右邊：每兩台之間的最短搬運時間，顏色越深越久。M2 到 M3 走 C–D–T 只要 5 分，比直走 C–T 的 6 分還快。只要從 3 個有機台的點各跑一次 Dijkstra，就能填滿這張表。</figcaption></figure>
     </div>
 
     <div class="card">
       <div class="lvl">範例 2</div>
       <h3>最長路徑算完工時間</h3>
       <p>兩張工單、兩台機台。J1：M1 做 3 小時 → M2 做 2 小時；J2：M1 做 2 小時 → M2 做 4 小時。兩台機台都是 J1 先做。依拓撲順序：J1-M1 在 0–3，J2-M1 在 3–5，J1-M2 在 3–5，J2-M2 要等 J2-M1 與 J1-M2 都做完，在 5–9。<b>makespan = 9</b>，關鍵路徑是 J1-M1 → J2-M1 → J2-M2。</p>
+      <figure class="fig"><div class="fig-svg" data-fig="dj-p-gantt"></div><figcaption><b class="look">看圖</b>每一列是一台機台，方塊是一張工單在那台機台上做的時間（藍 = J1、黃 = J2）。橘框是關鍵路徑：J1 在 M1 → J2 在 M1 → J2 在 M2，一棒接一棒沒有空檔，所以整批 9 小時才做完。</figcaption></figure>
     </div>
 
     <div class="card">
       <div class="lvl">範例 3</div>
       <h3>加上搬運時間</h3>
       <p>同一個排程，M1 到 M2 的搬運時間是 1 小時（來自範例 1 的矩陣）。J1-M2 變成 4–6，J2-M2 從 max(5 + 1, 6) = 6 開始，做到 10。makespan 從 9 變 10：忽略搬運時間的排程，到現場一定會延遲。</p>
+      <figure class="fig"><div class="fig-svg" data-fig="dj-p-gantt-tr"></div><figcaption><b class="look">看圖</b>中間那列是搬運：每張工單從 M1 做完，要先花 1 小時搬到 M2 才能開工。J2 因此從 5 延到 6 開始，整批完工從 9 變成 10。</figcaption></figure>
     </div>
 
     <div class="memo">
@@ -380,6 +396,7 @@ pd.DataFrame(D, index=loc.machine, columns=loc.machine).to_sql("transfer_time", 
       <div class="lvl">實務 · 基礎</div>
       <h3>工站間搬運時間</h3>
       <p>在本課的走道圖上，機台 M1 放在路口 A、機台 M2 放在路口 D。搬運矩陣裡 M1 到 M2 應該填幾分鐘？</p>
+      <figure class="fig"><div class="fig-svg" data-fig="dj-p1"></div><figcaption><b class="look">看圖</b>M1 在 A、M2 在 D。從 A 出發，比較 A → C → D 和 A → B → D 這兩條路各要幾分鐘。</figcaption></figure>
       <div class="answer-row"><input type="number" step="any" placeholder="分鐘 = ?"><button>檢查</button><span class="msg"></span></div>
       <details><summary>提示</summary>從 A 出發跑 Dijkstra：A–C–D 與 A–B–D 哪個短？</details>
     </div>
@@ -387,6 +404,7 @@ pd.DataFrame(D, index=loc.machine, columns=loc.machine).to_sql("transfer_time", 
       <div class="lvl">實務 · 應用</div>
       <h3>換個順序，完工時間變多少</h3>
       <p>範例 2 的兩張工單，改成兩台機台都是 <b>J2 先做</b>，不考慮搬運時間。makespan 是多少小時？</p>
+      <figure class="fig"><div class="fig-svg" data-fig="dj-p2"></div><figcaption><b class="look">看圖</b>方塊是工序（下面寫要做幾小時），箭頭是「要等誰做完才能開始」。從左上一路走到右下，挑加起來最長的那一串，就是完工時間。</figcaption></figure>
       <div class="answer-row"><input type="number" step="any" placeholder="小時 = ?"><button>檢查</button><span class="msg"></span></div>
       <details><summary>提示</summary>J2-M1 在 0–2，J1-M1 在 2–5，J2-M2 從 2 開始，J1-M2 要等 J1-M1 和 J2-M2 都做完。</details>
     </div>
@@ -394,6 +412,7 @@ pd.DataFrame(D, index=loc.machine, columns=loc.machine).to_sql("transfer_time", 
       <div class="lvl">實務 · 延伸</div>
       <h3>J2 先做，再加上搬運時間</h3>
       <p>延續上一題（兩台機台都是 J2 先做），M1 到 M2 的搬運時間 1 小時。makespan 變成多少？和範例 3 的 J1 先做（10 小時）比，哪個順序比較好？</p>
+      <figure class="fig"><div class="fig-svg" data-fig="dj-p3"></div><figcaption><b class="look">看圖</b>和上一題同一張圖，只是「同工單」的箭頭多了 1 小時搬運。把它算進去，再找最長的那一串。</figcaption></figure>
       <div class="answer-row"><input type="number" step="any" placeholder="小時 = ?"><button>檢查</button><span class="msg"></span></div>
       <details><summary>提示</summary>J2-M2 從 2 + 1 = 3 開始；J1-M2 從 max(5 + 1, J2-M2 完工) 開始。</details>
     </div>
@@ -653,5 +672,7 @@ const johnsonFrames = (() => {
 createStepper(document.getElementById("dj-johnson"), johnsonFrames, (el, f) => GR.draw(el, f.g, f.opts));
 
 </script>
+<script src="../js/figs.js"></script>
+<script src="../js/figs-dijkstra.js"></script>
 </body>
 </html>

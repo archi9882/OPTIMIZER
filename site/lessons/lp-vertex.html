@@ -56,6 +56,7 @@
       <div class="lvl">大學生 · 基礎</div>
       <h3>A 的專用線只剩 1 小時</h3>
       <p>工站 1 維修，限制式從 <code>x ≤ 4</code> 改成 <code>x ≤ 1</code>，其他不變。新的最大利潤是多少（千元）？</p>
+      <figure class="fig"><div class="fig-svg" data-fig="lp-e1"></div><figcaption><b class="look">看圖</b>綠線從 x = 4 搬到 x = 1，橘色的可行域變窄了。黑點是新的 4 個角，把每個角的 (x, y) 代入 3x + 5y，最大的就是答案。</figcaption></figure>
       <div class="answer-row"><input type="number" step="any" placeholder="z = ?"><button>檢查</button><span class="msg"></span></div>
       <details><summary>提示</summary>先畫出新的可行域，列出所有頂點：(0,0)、(1,0)、(1,?)、(0,6)… 逐一代入 3x + 5y。</details>
     </div>
@@ -64,6 +65,7 @@
       <div class="lvl">大學生 · 應用</div>
       <h3>烤漆線加班 1 小時值多少錢</h3>
       <p>工站 3（共用烤漆）每週產能從 18 小時加到 19 小時。不用重新求解，最大利潤會變成多少？</p>
+      <figure class="fig"><div class="fig-svg" data-fig="lp-e2"></div><figcaption><b class="look">看圖</b>灰線是烤漆加到 19 小時的新邊界，比紫線往外一點點。最佳的角沿著 y = 6 往右滑到藍點。滑了多少、利潤多了多少，就是加班 1 小時的價值。</figcaption></figure>
       <div class="answer-row"><input type="number" step="any" placeholder="z = ?"><button>檢查</button><span class="msg"></span></div>
       <details><summary>提示</summary>最佳頂點由 <code>2y = 12</code> 與 <code>3x + 2y = b₃</code> 決定。把 x 寫成 b₃ 的函數，z 對 b₃ 的斜率就是影子價格。</details>
     </div>
@@ -72,6 +74,7 @@
       <div class="lvl">大學生 · 延伸</div>
       <h3>A 的利潤漲到多少，最佳解會換頂點</h3>
       <p>B 的利潤固定為 5。A 的單位利潤 c<sub>A</sub> 至少要多少，頂點 (4, 3) 才會成為最佳解（與 (2, 6) 同分也算）？</p>
+      <figure class="fig"><div class="fig-svg" data-fig="lp-e3"></div><figcaption><b class="look">看圖</b>藍色虛線是等利潤線，黑線是 (2, 6) 到 (4, 3) 那條邊（也就是烤漆線）。A 越賺，等利潤線越陡；陡到和黑線一樣斜時，兩個角同分。</figcaption></figure>
       <div class="answer-row"><input type="number" step="any" placeholder="c_A = ?"><button>檢查</button><span class="msg"></span></div>
       <details><summary>提示</summary>等利潤線的斜率是 −c<sub>A</sub>/5，烤漆限制的斜率是 −3/2。兩者相等時，整條邊上的點都是最佳解。</details>
     </div>
@@ -175,6 +178,7 @@ s.t. u₁ + 3u₃ ≥ 3　（A 的利潤要被工時價值蓋住）
 　　 2u₂ + 2u₃ ≥ 5　（B 的利潤要被工時價值蓋住）
 　　 u ≥ 0</div>
       <p>最佳解 u = (0, 1.5, 1)，對偶值 12 × 1.5 + 18 × 1 = 36，和原問題相同，這就是強對偶。</p>
+      <figure class="fig"><div class="fig-svg" data-fig="lp-g-dual"></div><figcaption><b class="look">看圖</b>替每小時工時貼上價格。綠柱是產品的利潤，右邊的彩色柱是做一件用掉的工時值多少錢。兩邊剛好一樣高：工時價值蓋住了利潤，自己生產也不會更賺，這就是對偶限制「≥ 利潤」取等號。</figcaption></figure>
     </div>
 
     <div class="card">
@@ -182,6 +186,7 @@ s.t. u₁ + 3u₃ ≥ 3　（A 的利潤要被工時價值蓋住）
       <h3>用互補鬆弛手算影子價格，不必解對偶</h3>
       <p>已知原問題最佳解 (x, y) = (2, 6)。工站 1 還剩 2 小時（slack &gt; 0），所以 u<sub>1</sub> = 0。x &gt; 0 讓第一條對偶限制取等號：u<sub>1</sub> + 3u<sub>3</sub> = 3，得 u<sub>3</sub> = 1。y &gt; 0 讓第二條取等號：2u<sub>2</sub> + 2u<sub>3</sub> = 5，得 u<sub>2</sub> = 1.5。</p>
       <p>這就是 Gurobi 輸出的 <code>Pi</code>。面試時能這樣推一次，證明你知道影子價格不是黑盒子。</p>
+      <figure class="fig"><div class="fig-svg" data-fig="lp-g-cs"></div><figcaption><b class="look">看圖</b>綠線（A 線）沒碰到最佳點 (2, 6)，還剩 2 小時沒用完，多給也沒用，所以價格 u₁ = 0。黃線和紫線都穿過 (2, 6)，是瓶頸，價格要用等式解出來。</figcaption></figure>
     </div>
 
     <div class="card">
@@ -189,6 +194,7 @@ s.t. u₁ + 3u₃ ≥ 3　（A 的利潤要被工時價值蓋住）
       <h3>數頂點：單形法最多要看幾個點</h3>
       <p>兩個變數、5 條邊界線（3 條限制加 x = 0、y = 0）。任挑 2 條取等號，最多 C(5, 2) = 10 個基本解；但 x = 4 與 x = 0、y = 6 與 y = 0 互相平行沒有交點，所以實際 8 個。其中可行的就是圖上那 5 個頂點。</p>
       <p>一般化：m 條限制、n 個變數時，頂點數上界是 C(m + n, n)，隨規模指數成長。單形法沿邊只走「會變好」的頂點，所以實務上通常只走過其中一小部分。</p>
+      <figure class="fig"><div class="fig-svg" data-fig="lp-g-count"></div><figcaption><b class="look">看圖</b>5 條邊界線（含兩條座標軸）兩兩相交。綠點是落在可行域上的 5 個角；x = 4 和 x = 0、y = 6 和 y = 0 互相平行，永遠不會相交，所以少了兩個交點。</figcaption></figure>
     </div>
 
     <div class="memo">
@@ -206,6 +212,7 @@ s.t. u₁ + 3u₃ ≥ 3　（A 的利潤要被工時價值蓋住）
       <div class="lvl">碩士生 · 基礎</div>
       <h3>B 的利潤變 6，烤漆線的影子價格不變，B 線呢？</h3>
       <p>B 的單位利潤從 5 改成 6，其他不變（最佳頂點仍是 (2, 6)）。用互補鬆弛算出工站 2（B 專用線）的影子價格 u<sub>2</sub>。</p>
+      <figure class="fig"><div class="fig-svg" data-fig="lp-g1"></div><figcaption><b class="look">看圖</b>B 有在生產，所以它用掉的工時價值要剛好等於利潤 6。烤漆那段已知是 2，虛線框的「?」要補多少？再除以 2 小時就是 u₂。</figcaption></figure>
       <div class="answer-row"><input type="number" step="any" placeholder="u₂ = ?"><button>檢查</button><span class="msg"></span></div>
       <details><summary>提示</summary>x &gt; 0 仍給 u<sub>3</sub> = 1。第二條對偶限制變成 2u<sub>2</sub> + 2u<sub>3</sub> = 6。</details>
     </div>
@@ -213,6 +220,7 @@ s.t. u₁ + 3u₃ ≥ 3　（A 的利潤要被工時價值蓋住）
       <div class="lvl">碩士生 · 應用</div>
       <h3>有幾個基本解是不可行的</h3>
       <p>延續範例 3：8 個基本解中，有幾個落在可行域外？</p>
+      <figure class="fig"><div class="fig-svg" data-fig="lp-g2"></div><figcaption><b class="look">看圖</b>這次只畫三條限制線，不塗可行域。自己找出所有交點（別忘了兩條座標軸），一個個代入三條限制，看哪些超出範圍。</figcaption></figure>
       <div class="answer-row"><input type="number" step="any" placeholder="個數 = ?"><button>檢查</button><span class="msg"></span></div>
       <details><summary>提示</summary>逐對列出交點，例如 x = 4 與 y = 6 交在 (4, 6)，代入烤漆限制 3·4 + 2·6 = 24 &gt; 18。</details>
     </div>
@@ -220,6 +228,7 @@ s.t. u₁ + 3u₃ ≥ 3　（A 的利潤要被工時價值蓋住）
       <div class="lvl">碩士生 · 延伸</div>
       <h3>弱對偶：不解模型就拿到上界</h3>
       <p>u = (3, 2.5, 0) 滿足對偶的兩條限制。它給原問題的利潤上界是多少？和真正的 36 差多少，就是這組「價格」的對偶間隙。</p>
+      <figure class="fig"><div class="fig-svg" data-fig="lp-g3"></div><figcaption><b class="look">看圖</b>每條線的租金 = 工時（寬）× 每小時價格（高），也就是長方形的面積。三塊面積加起來，就是這組價格給的利潤上界。</figcaption></figure>
       <div class="answer-row"><input type="number" step="any" placeholder="上界 = ?"><button>檢查</button><span class="msg"></span></div>
       <details><summary>提示</summary>上界 = bᵀu = 4u<sub>1</sub> + 12u<sub>2</sub> + 18u<sub>3</sub>。</details>
     </div>
@@ -253,6 +262,7 @@ s.t. u₁ + 3u₃ ≥ 3　（A 的利潤要被工時價值蓋住）
       <h3>加一條限制，讓 (2, 6) 變成退化頂點</h3>
       <p>在本課的 LP 加上包裝線限制 <code>x + y ≤ 8</code>。它剛好通過最佳頂點 (2, 6)：2 + 6 = 8。現在 (2, 6) 有三條限制取等號（B 專用線、烤漆線、包裝線），可行域形狀沒變，但這個頂點變退化了。</p>
       <p>加上鬆弛變數之後有 6 個變數、4 條等式，每個基底挑 4 個基本變數。在 (2, 6)，x、y 和 s<sub>1</sub>（A 線還有 2 小時空檔）一定是正的，第 4 個基本變數可以從三個「值等於 0」的鬆弛量裡任挑一個，每一種挑法都是同一個點。單形法在這幾個基底之間換來換去，目標值一直是 36。</p>
+      <figure class="fig"><div class="fig-svg" data-fig="lp-d-degen"></div><figcaption><b class="look">看圖</b>藍線（包裝線）剛好穿過 (2, 6)。一個角平常只由 2 條線決定，這裡擠了 3 條，可行域形狀沒變，但單形法在這個角可能「換了名字卻沒移動」。</figcaption></figure>
     </div>
 
     <div class="card">
@@ -278,6 +288,7 @@ s.t. u₁ + 3u₃ ≥ 3　（A 的利潤要被工時價值蓋住）
       <div class="lvl">博士生 · 基礎</div>
       <h3>退化頂點有幾個基底</h3>
       <p>延續範例 1（加了 <code>x + y ≤ 8</code>）。最佳頂點 (2, 6) 對應幾個不同的可行基底？</p>
+      <figure class="fig"><div class="fig-svg" data-fig="lp-d1"></div><figcaption><b class="look">看圖</b>上排是基底的 4 個位置，x、y、s₁ 的值都大於 0，一定要坐進去。最後一個「？」從下排三個值為 0 的鬆弛量裡挑一個，每一種挑法都代表同一個點 (2, 6)。</figcaption></figure>
       <div class="answer-row"><input type="number" step="any" placeholder="基底數 = ?"><button>檢查</button><span class="msg"></span></div>
       <details><summary>提示</summary>x、y、s<sub>1</sub> 一定在基底裡。剩下一個位置從 s<sub>2</sub>、s<sub>3</sub>、s<sub>4</sub> 裡挑，再確認每種挑法的基底矩陣都可逆。notebook 會把 C(6, 4) = 15 種挑法全部列出來檢查。</details>
     </div>
@@ -285,6 +296,7 @@ s.t. u₁ + 3u₃ ≥ 3　（A 的利潤要被工時價值蓋住）
       <div class="lvl">博士生 · 應用</div>
       <h3>Klee–Minty：Dantzig 規則要幾次樞紐</h3>
       <p>n = 5 維的 Klee–Minty 問題，從原點出發，用 Dantzig 規則（縮減成本最大者進基）跑單形法，到最佳解總共做幾次樞紐？</p>
+      <figure class="fig"><div class="fig-svg" data-fig="lp-d2"></div><figcaption><b class="look">看圖</b>Klee–Minty 的形狀是被壓扁的正方形與立方體。照 Dantzig 規則，n = 2 要走 3 步、n = 3 要走 7 步，每個角都走過。看出規律：n 維 = 先走完 n − 1 維，跨到對面，再倒著走一次。</figcaption></figure>
       <div class="answer-row"><input type="number" step="any" placeholder="樞紐次數 = ?"><button>檢查</button><span class="msg"></span></div>
       <details><summary>提示</summary>先在 notebook 裡用 n = 2、3、4 跑出 3、7、15，找規律，再用歸納法說明為什麼：n 維的路徑 = 先走完 n − 1 維的路徑，跨到另一面，再倒著走一次。</details>
     </div>
@@ -292,6 +304,7 @@ s.t. u₁ + 3u₃ ≥ 3　（A 的利潤要被工時價值蓋住）
       <div class="lvl">博士生 · 延伸</div>
       <h3>μ 要降到多小才夠準</h3>
       <p>用範例 2 的障礙法解本課的 LP。要保證 x(μ) 的利潤離最佳值不到 0.01 千元，μ 最大可以取多少？</p>
+      <figure class="fig"><div class="fig-svg" data-fig="lp-d3"></div><figcaption><b class="look">看圖</b>藍線是對偶間隙，和 μ 成正比，斜率是不等式的條數 m。找出藍線降到紅色虛線以下時的 μ。</figcaption></figure>
       <div class="answer-row"><input type="number" step="any" placeholder="μ = ?"><button>檢查</button><span class="msg"></span></div>
       <details><summary>提示</summary>最佳值 − cᵀx(μ) ≤ 對偶間隙 = m · μ。m 要把非負限制也算進去。notebook 會用牛頓法算出整條中心路徑，驗證間隙真的等於 m · μ。</details>
     </div>
@@ -334,12 +347,14 @@ x = m.addVars(items, name="qty")
 for s, g in rout.groupby("station"):
     m.addConstr(gp.quicksum(r.hrs_per_unit * x[r.item] for r in g.itertuples()) &lt;= cap[s], name=f"cap_{s}")</code></pre>
       <p>限制名稱帶工站代號，solver 回傳的 <code>Pi</code> 就能直接寫回報表的「工站」欄位。</p>
+      <figure class="fig"><div class="fig-svg" data-fig="lp-p-erp"></div><figcaption><b class="look">看圖</b>灰色是 ERP 裡的原始資料表，藍色是程式算出來的東西，橘色是 solver。數字一路從資料表流進模型，影子價格再依工站寫回報表，中間沒有人手打數字。</figcaption></figure>
     </div>
 
     <div class="card">
       <div class="lvl">範例 2</div>
       <h3>影子價格有適用範圍</h3>
       <p>這一課的烤漆線影子價格是 1。最佳基底由「B 線卡住、烤漆線卡住」決定，x = (b<sub>3</sub> − 12) / 3 必須介於 0 和 4，所以 b<sub>3</sub> 在 <b>12 到 24 小時</b>之間影子價格才是 1。超過 24 小時後 A 線變成瓶頸，再加班也不會多賺。程式裡用 <code>c.SARHSLow</code>、<code>c.SARHSUp</code> 讀這個範圍，報表一定要附上。</p>
+      <figure class="fig"><div class="fig-svg" data-fig="lp-p-range"></div><figcaption><b class="look">看圖</b>藍線是烤漆產能 b₃ 和最大利潤 z 的關係，像一條會轉彎的折線。黃色區間（12 到 24 小時）斜率是 1，也就是影子價格 1；過了 24，A 線變瓶頸，線變平，再加班也不會多賺。</figcaption></figure>
     </div>
 
     <div class="card">
@@ -352,6 +367,7 @@ for s, g in rout.groupby("station"):
         <tr><td>超大型、只要計畫數字</td><td>barrier，<code>Crossover=0</code></td><td>最快，但沒有敏感度範圍，報告要註明</td></tr>
       </table>
       <p>實際秒數因模型而異，用 benchmark 腳本在自己的資料上量，寫進 Benchmark 報告。</p>
+      <figure class="fig"><div class="fig-svg" data-fig="lp-p-perf"></div><figcaption><b class="look">看圖</b>越右邊越快，越上面越能拿到影子價格和適用範圍。沒有一個設定兩樣都最好，依情境挑。</figcaption></figure>
     </div>
 
     <div class="memo">
@@ -368,6 +384,7 @@ for s, g in rout.groupby("station"):
       <div class="lvl">實務 · 基礎</div>
       <h3>工作日曆換算可用產能</h3>
       <p>烤漆線一週 5 天、每天 2 班、每班 8 小時。先扣掉每週保養 4 小時，剩下的工時再乘上稼動率 85%。模型裡的 b<sub>3</sub> 應該填多少小時？</p>
+      <figure class="fig"><div class="fig-svg" data-fig="lp-p1"></div><figcaption><b class="look">看圖</b>從一週排班的總工時出發，先扣掉保養，再乘上機台真正在生產的比例。最後那根虛線柱就是要填進模型的 b₃。</figcaption></figure>
       <div class="answer-row"><input type="number" step="any" placeholder="小時 = ?"><button>檢查</button><span class="msg"></span></div>
       <details><summary>提示</summary>(5 × 2 × 8 − 4) × 0.85。</details>
     </div>
@@ -375,6 +392,7 @@ for s, g in rout.groupby("station"):
       <div class="lvl">實務 · 應用</div>
       <h3>影子價格保證到幾小時</h3>
       <p>業務想把烤漆線從 18 小時加班到 30 小時。影子價格 1 千元／小時，最多只能用到 b<sub>3</sub> 等於多少小時？</p>
+      <figure class="fig"><div class="fig-svg" data-fig="lp-p2"></div><figcaption><b class="look">看圖</b>藍線轉彎變平的那一點，就是影子價格失效的地方。紅色虛線是「以為一直照斜率 1 漲下去」的錯誤想像。</figcaption></figure>
       <div class="answer-row"><input type="number" step="any" placeholder="小時 = ?"><button>檢查</button><span class="msg"></span></div>
       <details><summary>提示</summary>看範例 2：x = (b<sub>3</sub> − 12) / 3 不能超過 A 線上限 4。</details>
     </div>
@@ -382,6 +400,7 @@ for s, g in rout.groupby("station"):
       <div class="lvl">實務 · 延伸</div>
       <h3>加班 12 小時真的划算嗎</h3>
       <p>烤漆線從 18 加班到 30 小時，加班費每小時 0.6 千元。實際的淨利增加是多少（千元，虧損填負數）？（直接拿「影子價格 × 12」去算會以為賺 4.8，這就是忽略適用範圍的代價。）</p>
+      <figure class="fig"><div class="fig-svg" data-fig="lp-p3"></div><figcaption><b class="look">看圖</b>藍線是真正多賺的利潤（到 24 小時就不再增加），紅線是加班費，灰色虛線是誤算。看 b₃ = 30 那條直線上，藍線和紅線差多少。</figcaption></figure>
       <div class="answer-row"><input type="number" step="any" placeholder="淨增 = ?"><button>檢查</button><span class="msg"></span></div>
       <details><summary>提示</summary>b<sub>3</sub> ≥ 24 之後最佳解停在 (4, 6)，利潤 42。淨增 = (42 − 36) − 12 × 0.6。</details>
     </div>
@@ -560,5 +579,7 @@ createStepper(document.getElementById("lp-central"), CENTRAL.map(([mu, x, y]) =>
 }), { interval: 900 });
 
 </script>
+<script src="../js/figs.js"></script>
+<script src="../js/figs-lp.js"></script>
 </body>
 </html>
