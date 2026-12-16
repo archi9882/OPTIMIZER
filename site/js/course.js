@@ -2,7 +2,7 @@
 const COURSE = [
   {
     weeks: "第 1–2 週", title: "Python 與演算法補強",
-    desc: "圖論、DP、貪婪、pandas、pytest，排程模擬器的基礎。",
+    desc: "找最短路（圖論）、把大問題拆成小問題（動態規劃 DP）、每步挑眼前最好的（貪婪法），再加上 Python 資料處理與自動測試。這些是之後排程模擬器的基礎。",
     showcase: "一行指令就能跑的 README，附測試結果（可重現性）",
     lessons: [
       { id: "dijkstra", title: "Dijkstra：一步步擴展最短路徑", href: "lessons/dijkstra.html" },
@@ -12,7 +12,7 @@ const COURSE = [
   },
   {
     weeks: "第 3–6 週", title: "LP / MILP 建模與 Solver",
-    desc: "單形法直覺、對偶與影子價格、Big-M、gurobipy / OR-Tools / HiGHS。",
+    desc: "線性規劃（LP）：在資源有限下讓利潤最大；混合整數規劃（MILP）：再加上「要不要」的開關決策。學會看懂答案為什麼在角上、多一小時產能值多少錢（影子價格），並用 Gurobi、OR-Tools、HiGHS 等求解器實作。",
     showcase: "docs/formulation.md：符號表、數學式、每條限制一句業務解釋（把模型講清楚）",
     lessons: [
       { id: "lp-vertex", title: "LP 的最佳解為什麼落在頂點", href: "lessons/lp-vertex.html" },
@@ -23,7 +23,7 @@ const COURSE = [
   },
   {
     weeks: "第 7–9 週", title: "啟發式、Metaheuristics 與 CP-SAT",
-    desc: "派工規則、Local Search、SA、Tabu Search、GA、CP-SAT interval 變數。",
+    desc: "問題太大、算不出最佳解時，改用「夠好又夠快」的方法：簡單派工規則、從一個解附近慢慢改進（Local Search、模擬退火 SA、禁忌搜尋 Tabu、基因演算法 GA），以及專門排時間表的 CP-SAT。",
     showcase: "Benchmark 表 + 設計決策紀錄 ADR（交代取捨）",
     lessons: [
       { id: "dispatch-rules", title: "派工規則 EDD / SPT 與基準線", href: null },
@@ -33,7 +33,7 @@ const COURSE = [
   },
   {
     weeks: "第 10–12 週", title: "模型改善、敏感度與多目標",
-    desc: "緊縮建模、MIP start、Gurobi tuning、ε-constraint 與 Pareto 前緣。",
+    desc: "讓模型解得更快（寫得更「緊」、給 solver 一個起始答案、調參數），以及同時顧兩個目標時，畫出「沒有誰能兩邊都贏」的選項曲線（Pareto 前緣）。",
     showcase: "給非技術主管的一頁摘要，含 Pareto 圖（用業務語言說結果）",
     lessons: [
       { id: "tight-formulation", title: "緊縮建模：兩種寫法的收斂曲線", href: null },
@@ -42,7 +42,7 @@ const COURSE = [
   },
   {
     weeks: "第 13–15 週", title: "分解法",
-    desc: "Column Generation（cutting stock）與 Benders Decomposition。",
+    desc: "把超大問題拆成「主問題 + 子問題」輪流解：欄生成（Column Generation，例如鋼捲怎麼切最省料）與 Benders 分解。",
     showcase: "一篇用動畫解釋分解法的技術部落格（把難的講簡單）",
     lessons: [
       { id: "colgen", title: "Column Generation：逐輪新增切割樣式", href: null },
@@ -51,7 +51,7 @@ const COURSE = [
   },
   {
     weeks: "第 16–18 週", title: "ERP / APS 整合與 APS-lite 收尾",
-    desc: "SQL、ISA-95、BOM 與途程、FastAPI、Streamlit 儀表板。",
+    desc: "接上真實工廠資料：用 SQL 查資料庫、產品的零件清單（BOM）與加工順序（途程）、工廠系統分層標準 ISA-95，最後用 FastAPI 和 Streamlit 做成可以操作的網頁。",
     showcase: "架構圖、3 分鐘 demo 影片、10 分鐘面試簡報（完整作品發表）",
     lessons: [
       { id: "bom", title: "SQL 展開 BOM 與 MRP 邏輯", href: null },

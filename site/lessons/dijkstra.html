@@ -17,7 +17,7 @@
   <div class="lesson-head">
     <div class="crumb">階段 1 · Python 與演算法補強 · 第 1 課</div>
     <h1>Dijkstra：一步步擴展最短路徑</h1>
-    <p>廠內的 AGV 要從原料倉把料送到出貨口，走哪條路最快？用一張 6 個點的走道圖，看懂圖、權重、鬆弛與 Dijkstra 的貪婪選擇，再用 Python 的 <code>heapq</code> 寫出同一個答案。</p>
+    <p>工廠裡的自動搬運車（AGV）要從原料倉送料到出貨口，走哪條路最快？用一張 6 個路口的小地圖，一步一步看 Dijkstra 演算法怎麼找出最快路線，再用 Python 寫出同一個答案。每個新名詞第一次出現都會先用白話解釋。</p>
     <a class="colab-btn" href="https://colab.research.google.com/github/archi9882/optimizer/blob/main/notebooks/dijkstra.ipynb" target="_blank" rel="noopener"><img src="https://colab.research.google.com/assets/colab-badge.svg" alt="" width="117" height="20"> 在 Colab 開啟本課 notebook</a>
     <div class="toc"><a href="#player">① 分步動畫（10 步）</a><a href="#exercises">② 練習：大學生</a><a href="#grad-ex">碩士生</a><a href="#phd-ex">博士生</a><a href="#code">③ 用程式驗證</a><a href="#showcase">④ 像專家一樣展示</a></div>
     <div class="tier-tabs" role="tablist" aria-label="學習層級與練習難度">
@@ -31,9 +31,23 @@
   <div class="tier-panel" data-tier="ug">
   <div class="player" id="player"></div>
 
+  <div class="card">
+    <h3>名詞小辭典</h3>
+    <dl class="glossary">
+      <dt>圖</dt><dd>用「點」和「線」畫成的地圖。點叫<b>節點</b>（路口、工站），線叫<b>邊</b>（走道）。</dd>
+      <dt>權重</dt><dd>寫在邊上的數字，這裡是走過去要幾分鐘。</dd>
+      <dt>暫定距離 d</dt><dd>「到目前為止，從起點到這裡最快要多久」。發現更快的路就改掉。</dd>
+      <dt>鬆弛</dt><dd>檢查「從 u 繞過去到 v，會不會比較快」，會就更新 d(v)。</dd>
+      <dt>貪婪法</dt><dd>每一步只挑眼前最好的，不回頭改。</dd>
+      <dt>最短路徑樹</dt><dd>每個點記住「前一站」，連起來像族譜，從終點往回追就是最快路線。</dd>
+      <dt>優先佇列（heapq）</dt><dd>像急診掛號：永遠先叫「最急」（距離最小）的那一位。</dd>
+      <dt>O(…) 複雜度</dt><dd>資料變多時，計算量大約怎麼增加。V 是點數，E 是邊數。<small>O(V²) 表示點數變 10 倍，計算量約變 100 倍。</small></dd>
+    </dl>
+  </div>
+
   <section class="block" id="exercises">
     <h2>練習</h2>
-    <p class="lead">練習分三層難度：這裡是<b>大學生</b>，<a href="#grad-ex">碩士生</a>與<a href="#phd-ex">博士生</a>在上方分頁。每題都有一本對應的 Colab notebook（答題列的「在 Colab 做這題」），內含解題程式、自動檢查與迭代動畫。答案以數字作答，系統自動檢查（對應 notebook 裡的 <code>assert</code>）。可以回到上方第 8 步的滑桿驗證你的推論。</p>
+    <p class="lead">這裡是<b>大學生</b>難度，<a href="#grad-ex">碩士生</a>與<a href="#phd-ex">博士生</a>在上方分頁。填入數字、按「檢查」就知道對不對。每題都能按「在 Colab 做這題」，在 Google 的免費線上 Python 筆記本裡用程式再算一次，裡面有解題程式和動畫。卡住時，回到上方第 8 步拖拖看滑桿。</p>
 
     <div class="card" data-ex="e1">
       <div class="lvl">大學生 · 基礎</div>
@@ -62,7 +76,7 @@
 
   <section class="block" id="code">
     <h2>用程式驗證</h2>
-    <p class="lead">動畫為了好看，每輪掃過所有節點找最小值（O(V²)）。實務上用優先佇列 <code>heapq</code>，複雜度是 O((V + E) log V)，結果要和動畫一致。</p>
+    <p class="lead">動畫為了好看，每輪把所有點掃一遍找最小值，速度約 O(V²)。實務上改用<b>優先佇列</b> <code>heapq</code>：它像急診掛號，永遠先叫距離最小的點，不用每次全部掃一遍，速度約 O((V + E) log V)。兩種寫法的答案要一樣。</p>
 <pre><code>import heapq
 
 def dijkstra(graph, source):
@@ -113,7 +127,7 @@ networkx: ['S', 'B', 'A', 'C', 'D', 'T'] 13</code></pre>
       <tr><td>D</td><td>10</td><td>C</td><td>B–D 長走道（10 分）用不到，可以考慮改作暫存區</td></tr>
       <tr><td>T</td><td>13</td><td>D</td><td>一趟 13 分鐘；C–D 或 D–T 塞車就會改走 C–T（14 分）</td></tr>
     </table>
-    <p>為什麼要寫 <code>if d &gt; dist[u]: continue</code>？<code>heapq</code> 不能直接修改佇列裡的值，所以同一個節點可能被推進去好幾次；只有最小的那次有效，其餘的拿出來直接丟掉，這叫 lazy deletion。</p>
+    <p>為什麼要寫 <code>if d &gt; dist[u]: continue</code>？<code>heapq</code> 裡的資料不能直接修改，所以同一個點可能被放進去好幾次，就像同一個人掛了好幾次號。只有距離最小的那次算數，其他的拿出來直接丟掉。這招叫 lazy deletion（延遲刪除）。</p>
   </section>
 
   <section class="block" id="showcase">
@@ -156,14 +170,21 @@ portfolio/dijkstra.gif             # 這一課的成果動畫</code></pre>
   <div class="tier-panel" data-tier="grad" hidden>
   <section class="block" id="grad">
     <h2>碩士生層：正確性證明、複雜度與對偶</h2>
-    <p class="lead">大學生層看 Dijkstra 怎麼一步步擴展。這一層證明它為什麼對、什麼時候會錯，以及它和 LP 對偶的關係。</p>
+    <p class="lead">大學生層看 Dijkstra 怎麼一步步擴展。這一層證明它為什麼對、什麼時候會錯，以及它和 LP 對偶的關係。先看白話版，再看嚴謹版。</p>
+
+    <div class="plain">
+      <span class="tag">白話先講</span>
+      <p><b>為什麼 Dijkstra 不會錯？</b>想像一群人同時從 S 出發，往每條路散開。第一個抵達 u 的人，走的一定是最快的路。如果有更快的路，那條路上一定有人更早抵達某個點，而 Dijkstra 會先處理那個點。這個推理只在「走路不會讓時間倒退」（權重 ≥ 0）時成立。</p>
+      <p><b>什麼時候會錯？</b>有負數的路時，「先抵達」不代表「最快」，因為後面可能有一段倒賺時間的捷徑。</p>
+      <p><b>和 LP 的關係？</b>替每個點設一個「高度」，規定從 u 到 v 最多只能往上爬 w。在這個規則下，T 能被抬到的最高高度，剛好就是最短距離。這種「換個角度看同一題」叫<b>對偶</b>。</p>
+    </div>
 
     <div class="card">
-      <div class="lvl">背景與定義</div>
+      <div class="lvl">再嚴謹 · 背景與定義</div>
       <h3>貪婪不變式、負權重、資料結構</h3>
-      <p><b>不變式</b>：每次從佇列取出距離最小的節點 u 時，d[u] 已經等於真正的最短距離 δ(s, u)。<b>證明</b>（反證）：設 u 是第一個被取出時 d[u] &gt; δ(s, u) 的節點。看 s 到 u 的最短路徑上第一個還沒確定的節點 y，它的前一站 x 已確定，所以 d[y] = δ(s, y)。權重非負，δ(s, y) ≤ δ(s, u) &lt; d[u]，那麼 y 應該比 u 先被取出，矛盾。</p>
-      <p>證明用到「權重非負」。有負權重時改用 <b>Bellman–Ford</b>，O(VE)，還能偵測負環。</p>
-      <p><b>複雜度</b>：陣列版 O(V²)；二元堆積（heapq）O((V + E) log V)；Fibonacci 堆積 O(E + V log V)。稀疏圖用堆積，非常稠密的圖陣列版反而不差。</p>
+      <p><b>不變式</b>（演算法每一步都保持成立的性質）：每次從佇列取出距離最小的節點 u 時，d[u] 已經等於真正的最短距離 δ(s, u)。<b>證明</b>（反證法：先假設它錯，推出矛盾）：設 u 是第一個被取出時 d[u] &gt; δ(s, u) 的節點。看 s 到 u 的最短路徑上第一個還沒確定的節點 y，它的前一站 x 已確定，所以 d[y] = δ(s, y)。權重非負，δ(s, y) ≤ δ(s, u) &lt; d[u]，那麼 y 應該比 u 先被取出，矛盾。</p>
+      <p>證明用到「權重非負」。有負權重時改用 <b>Bellman–Ford</b>，O(VE)，還能偵測<b>負環</b>（繞一圈總和是負的圈，越繞越短，最短路徑就不存在）。</p>
+      <p><b>複雜度</b>：陣列版 O(V²)；二元堆積（heapq）O((V + E) log V)；Fibonacci 堆積 O(E + V log V)。<b>稀疏圖</b>（邊很少）用堆積；非常<b>稠密</b>（幾乎每兩點都有邊）的圖，陣列版反而不差。</p>
       <p><b>LP 觀點</b>：最短路徑是一個 LP，對偶變數是每個節點的「位能」π，限制 π<sub>v</sub> − π<sub>u</sub> ≤ w<sub>uv</sub>。Dijkstra 算出的 d 就是最佳對偶解，取等號的邊組成最短路徑樹。</p>
     </div>
 
@@ -183,6 +204,16 @@ portfolio/dijkstra.gif             # 這一課的成果動畫</code></pre>
       <div class="lvl">範例 3</div>
       <h3>同一張圖，三種實作的操作次數</h3>
       <p>V = 6、E = 9。陣列版每輪掃 6 個節點找最小，共 6 輪，約 36 次比較；堆積版每條邊最多 push 一次，約 (6 + 9) × log₂6 ≈ 39 次。這麼小的圖差不多，但 V = 10,000、E = 40,000 的廠區路網時，V² = 10<sup>8</sup>，堆積版只要約 7 × 10<sup>5</sup>。</p>
+    </div>
+
+    <div class="memo">
+      <span class="tag">記住這幾句</span>
+      <ol>
+        <li>證明核心：權重 ≥ 0，所以「先被取出的點，距離已經最短」。</li>
+        <li>有負權重就換 Bellman–Ford，O(VE)，還能抓出負環。</li>
+        <li>邊少用堆積，邊超多用陣列版。</li>
+        <li>要證明答案對，不必重跑：檢查每條邊 d<sub>v</sub> ≤ d<sub>u</sub> + w，再找出一條每段都取等號的路。</li>
+      </ol>
     </div>
 
     <h3 class="sub" id="grad-ex">練習</h3>
@@ -215,12 +246,19 @@ portfolio/dijkstra.gif             # 這一課的成果動畫</code></pre>
     <h2>博士生層：勢能、資源限制與前 k 短路徑</h2>
     <p class="lead">碩士生層證明了 Dijkstra 為什麼對、遇到負權重為什麼會錯。這一層把它當成研究工具來用：用勢能把負權重「搬走」再跑 Dijkstra（Johnson），用標籤法解資源限制最短路徑（欄生成裡最常見的定價子問題），以及列出前 k 短的路徑。</p>
 
+    <div class="plain">
+      <span class="tag">白話先講</span>
+      <p><b>勢能＝海拔</b>：替每個點設一個海拔 h。把每條路的長度改成「原長度 + 起點海拔 − 終點海拔」。整條路走下來，中間的海拔會互相抵消，總長只差一個固定數（只跟起點和終點有關），所以哪條路最短不會變。只要海拔挑得好，所有負數都會變成 ≥ 0，Dijkstra 又能用了。</p>
+      <p><b>資源限制最短路徑</b>：像開電動車回家，要最快，但電不能用完。只比一個數字（時間）很簡單；同時比兩個數字（時間、電量）時，常常是「你比較快、我比較省電」，誰也贏不了誰。所以每個點要同時留好幾個候選，這叫<b>標籤法</b>。</p>
+      <p><b>前 k 短路徑</b>：導航給你「最快、第二快、第三快」三條路，主路塞住時能立刻換。</p>
+    </div>
+
     <div class="card">
-      <div class="lvl">背景與定義</div>
+      <div class="lvl">再嚴謹 · 背景與定義</div>
       <h3>勢能與縮減成本、資源限制最短路徑、k 短路徑</h3>
       <p><b>勢能與縮減成本</b>：給每個節點一個數 h(v)，把弧長改成 <code>w<sup>h</sup>(u, v) = w(u, v) + h(u) − h(v)</code>。任何一條 s 到 t 的路徑，中間的 h 會兩兩抵消，<code>w<sup>h</sup>(P) = w(P) + h(s) − h(t)</code>，所以最短路徑不變，只差一個常數。若所有 w<sup>h</sup> ≥ 0（h 是<b>可行勢能</b>，正好是最短路徑 LP 的對偶可行解），就能放心跑 Dijkstra。</p>
       <p><b>Johnson 演算法</b>：加一個虛擬起點 q，連到每個節點、長度 0，用 Bellman–Ford 從 q 算出 h(v)。沒有負環時 h 一定是可行勢能。全點對最短路徑因此是 O(VE + V(E + V log V))，稀疏圖上比 Floyd–Warshall 的 O(V³) 快。A* 也是同一件事：一致的啟發函數就是一組可行勢能。</p>
-      <p><b>資源限制最短路徑</b>（RCSP）：每條邊多一個資源消耗 r(e)（電量、工時），要求總消耗 ≤ R。這題是 NP-hard（弱 NP-hard，可用 R 的偽多項式 DP），貪婪的 Dijkstra 不再正確。<b>標籤法</b>在每個節點保留多張標籤 (時間, 資源)，若標籤 1 的時間和資源都不比標籤 2 差，就刪掉 2（<b>支配</b>）。車輛路徑、排班問題用欄生成時，每一輪的定價子問題就是 RCSP。</p>
+      <p><b>資源限制最短路徑</b>（RCSP）：每條邊多一個資源消耗 r(e)（電量、工時），要求總消耗 ≤ R。這題是 <b>NP-hard</b>（目前沒有已知的快速解法，規模一大就很難；它是「弱」NP-hard，可以用跟上限 R 大小成正比的動態規劃解，這叫偽多項式時間），貪婪的 Dijkstra 不再正確。<b>標籤法</b>在每個節點保留多張標籤 (時間, 資源)，若標籤 1 的時間和資源都不比標籤 2 差，就刪掉 2（<b>支配</b>）。車輛路徑、排班問題常用<b>欄生成</b>（把大問題拆成主問題與子問題，每輪由子問題找出一個新方案加進主問題），每一輪的子問題（叫定價子問題）就是 RCSP。</p>
       <p><b>前 k 短路徑</b>：Yen 演算法（1971）以第 1 短路徑為基礎，對每個前綴禁止一條邊再求最短，依序產生第 2、3、… 短的簡單路徑，複雜度 O(kV(E + V log V))。用途：AGV 備援路線、讓排程器在幾條候選路徑中挑最不塞的。</p>
     </div>
 
@@ -240,7 +278,16 @@ portfolio/dijkstra.gif             # 這一課的成果動畫</code></pre>
         <tr><th>時間（分）</th><td>4</td><td>2</td><td>1</td><td>5</td><td>8</td><td>10</td><td>2</td><td>6</td><td>3</td></tr>
         <tr><th>耗電</th><td>2</td><td>3</td><td>1</td><td>6</td><td>2</td><td>1</td><td>2</td><td>3</td><td>1</td></tr>
       </table>
-      <p>最短時間的 S–B–A–C–D–T（13 分）要耗電 13。標籤法在 T 留下三張互不支配的標籤：(13 分, 13 電)、(14 分, 11 電)、(15 分, 5 電)，這就是時間與耗電的 Pareto 前緣。電量上限 R = 10 時，只有 (15, 5) 可行，答案是 15 分鐘，走 S–B–D–T。</p>
+      <p>最短時間的 S–B–A–C–D–T（13 分）要耗電 13。標籤法在 T 留下三張互不支配的標籤：(13 分, 13 電)、(14 分, 11 電)、(15 分, 5 電)，這就是時間與耗電的 <b>Pareto 前緣</b>：一群「誰也贏不了誰」的選項，想更快就得多耗電，想省電就得慢一點。電量上限 R = 10 時，只有 (15, 5) 可行，答案是 15 分鐘，走 S–B–D–T。</p>
+    </div>
+
+    <div class="memo">
+      <span class="tag">記住這幾句</span>
+      <ol>
+        <li>勢能就是海拔：w + h(u) − h(v)，路線不變、負數消失（Johnson 演算法）。</li>
+        <li>同時比兩個指標：每個點留多張標籤，兩項都比不贏的就刪掉（支配）。</li>
+        <li>前 k 短用 Yen：每次禁掉一條邊，再找一次最短。</li>
+      </ol>
     </div>
 
     <h3 class="sub" id="phd-ex">練習</h3>
@@ -273,6 +320,12 @@ portfolio/dijkstra.gif             # 這一課的成果動畫</code></pre>
     <h2>實務層：搬運時間矩陣與關鍵路徑</h2>
     <p class="lead">排程系統裡不會直接看到「Dijkstra」，但它藏在兩個地方：工站之間的搬運時間，以及評估一個排程的完工時間（最長路徑）。</p>
 
+    <div class="plain">
+      <span class="tag">白話先講</span>
+      <p>① <b>搬運時間表</b>：像一張「各城市之間的車程表」。事先把每兩台機台之間要走多久算好，排程時直接查表。</p>
+      <p>② <b>完工時間</b>：把工序畫成箭頭圖，箭頭表示「誰要等誰」。整批什麼時候做完，取決於最長的那一串等待，就像接力賽的總時間是每一棒加起來。這一串工序叫<b>關鍵路徑</b>，要讓整批提早完成，只能從它下手。</p>
+    </div>
+
     <div class="card">
       <div class="lvl">APS-lite 零件</div>
       <div class="aps-map"><span class="on">ERP 工單</span><i>→</i><span>MILP / CP-SAT 排程</span><i>→</i><span class="on">Tabu 改善</span><i>→</i><span>甘特圖與 KPI</span></div>
@@ -283,7 +336,7 @@ portfolio/dijkstra.gif             # 這一課的成果動畫</code></pre>
       <div class="lvl">背景與定義</div>
       <h3>全點對最短路、DAG 最長路徑、效能</h3>
       <p><b>搬運矩陣</b>：只需要機台所在節點之間的距離。k 台機台跑 k 次 Dijkstra（O(k(V + E) log V)），比 Floyd–Warshall 的 O(V³) 省很多。路網很少變，算一次存進資料庫，廠區佈置更新時才重算。</p>
-      <p><b>最長路徑</b>：一般圖的最長路徑是 NP-hard，但排程圖沒有環（DAG），照拓撲順序掃一次就好，O(V + E)。每個工序的開始時間 = max(同工單前一道工序完工 + 搬運時間, 同機台前一張工單完工)。</p>
+      <p><b>最長路徑</b>：一般圖的最長路徑是 NP-hard，但排程圖沒有環（<b>DAG</b>，有向無環圖：箭頭有方向，而且不會繞回原處），照<b>拓撲順序</b>（先做的排前面）掃一次就好，O(V + E)。每個工序的開始時間 = max(同工單前一道工序完工 + 搬運時間, 同機台前一張工單完工)。</p>
       <p><b>效能</b>：Tabu 每一輪要評估上百個鄰居，評估器是整個系統最熱的迴圈。用 numpy 陣列與預先排好的拓撲順序，不要每次重建 networkx 圖。</p>
     </div>
 
@@ -310,6 +363,16 @@ pd.DataFrame(D, index=loc.machine, columns=loc.machine).to_sql("transfer_time", 
       <div class="lvl">範例 3</div>
       <h3>加上搬運時間</h3>
       <p>同一個排程，M1 到 M2 的搬運時間是 1 小時（來自範例 1 的矩陣）。J1-M2 變成 4–6，J2-M2 從 max(5 + 1, 6) = 6 開始，做到 10。makespan 從 9 變 10：忽略搬運時間的排程，到現場一定會延遲。</p>
+    </div>
+
+    <div class="memo">
+      <span class="tag">記住這幾句</span>
+      <ol>
+        <li>搬運矩陣：只從有機台的點跑 Dijkstra，算一次存起來。</li>
+        <li>完工時間 = 排程圖上的最長路徑，照順序掃一遍就好。</li>
+        <li>只有關鍵路徑上的工序，值得調換順序。</li>
+        <li>漏算搬運時間的排程，到現場一定延遲。</li>
+      </ol>
     </div>
 
     <h3 class="sub">練習</h3>
@@ -409,25 +472,29 @@ const NEG = {
 const steps = [
   {
     kind: "情境", title: "AGV 走哪條路最快？",
-    html: `<p>工廠的 AGV 要從<b>原料倉 S</b> 把料送到<b>出貨口 T</b>。中間有 4 個路口 A、B、C、D，走道上的數字是通過時間（分鐘）。</p>
-      <p>從 S 到 T 有很多條路，例如 S → A → C → T，或 S → B → D → T。</p>
-      <p>路口一多，路線數量會爆炸性成長。有沒有不用列舉全部路線，也保證找到最快的方法？</p>`,
+    html: `<p>工廠裡有一台<b>AGV</b>（會自己跑的送貨小車），要從<b>原料倉 S</b> 把料送到<b>出貨口 T</b>。</p>
+      <p>中間有 4 個路口 A、B、C、D。走道上的數字是走過去要幾分鐘。</p>
+      <p>路線很多，例如 S → A → C → T，或 S → B → D → T。路口一多，路線會多到數不完。</p>
+      <p>有沒有辦法<b>不用一條條試</b>，也保證找到最快的？這就是這一課要學的。</p>`,
     enter: ({ scene }) => GR.draw(scene, G),
   },
   {
     kind: "背景與定義", title: "圖、權重與路徑長度",
-    html: `<p><b>圖</b>由<b>節點</b>（路口、工站）和<b>邊</b>（走道）組成。每條邊上的數字叫<b>權重</b>，這裡代表時間，也可以是距離或成本。</p>
-      <p>一條<b>路徑</b>的長度是沿途權重相加。右圖的 S → A → C → T：</p>
+    html: `<div class="plain">把地圖畫成「點」和「線」：點是路口，線是走道，線上的數字是要花多久。</div>
+      <p><b>圖</b>：由<b>節點</b>（點）和<b>邊</b>（線）組成。</p>
+      <p><b>權重</b>：邊上的數字。這裡是時間，也可以是距離或花費。</p>
+      <p><b>路徑長度</b>：沿路把權重加起來。右圖 S → A → C → T：</p>
       <div class="formula">4 + 5 + 6 = 15 分鐘</div>
-      <p><b>最短路徑問題</b>：在所有從 S 到 T 的路徑裡，找長度最小的那一條。1959 年 Edsger Dijkstra 提出的演算法，是解這個問題最常用的方法。</p>`,
+      <p><b>最短路徑問題</b>：所有從 S 到 T 的路裡，找加起來最小的那條。荷蘭科學家 Dijkstra（念作「戴克斯特拉」）在 1959 年想出的方法，到今天還是最常用。</p>`,
     enter: ({ scene }) => GR.draw(scene, G, { path: ["S", "A", "C", "T"], title: "S → A → C → T = 15 分鐘" }),
   },
   {
     kind: "背景與定義", title: "鬆弛：發現更快的走法就更新",
-    html: `<p>替每個節點記一個<b>暫定距離</b> d，代表「目前已知從 S 到這裡最快要多久」，一開始都是 ∞，只有 d(S) = 0。</p>
-      <p><b>鬆弛</b>（relaxation）是檢查一條邊 u → v 能不能讓 v 變快：</p>
+    html: `<div class="plain">就像導航說「前面有捷徑」：發現更快的走法，就把紀錄改掉。</div>
+      <p>每個點旁邊記一個<b>暫定距離</b> d：「到目前為止，從 S 到這裡最快要幾分鐘」。一開始全是 ∞（還不知道），只有 d(S) = 0。</p>
+      <p><b>鬆弛</b>（relaxation）：檢查走道 u → v，從 u 繞過去會不會比 v 現在的紀錄快？</p>
       <div class="formula">若 d(u) + w(u, v) &lt; d(v)，則 d(v) ← d(u) + w(u, v)</div>
-      <p>看右圖：直走 S → A 是 4 分鐘。但已知 d(B) = 2，經過 B 到 A 只要 2 + 1 = <b>3</b>，所以 d(A) 從 4 更新成 3，並記下「A 的前一站是 B」。</p>`,
+      <p>看右圖：直走 S → A 要 4 分鐘。但 S → B 只要 2，再走 B → A 1 分鐘，合計 <b>3</b>。比 4 快，所以 d(A) 改成 3，並記下「A 的前一站是 B」。</p>`,
     enter: ({ scene }) => {
       const d0 = { S: 0, A: 4, B: 2, C: Infinity, D: Infinity, T: Infinity };
       GR.draw(scene, G, { dist: d0, done: new Set(["S"]), cur: "B" });
@@ -436,23 +503,26 @@ const steps = [
   },
   {
     kind: "背景與定義", title: "Dijkstra 演算法：每次確定最近的一個",
-    html: `<p>重複以下兩步，直到所有節點都確定：</p>
-      <div class="formula">① 從還沒確定的節點裡，選暫定距離最小的 u，宣告它「已確定」
+    html: `<div class="plain">像水從 S 往外漫開：離 S 越近的點越早被淹到，淹到了就不會再變。Dijkstra 就是照「誰最近」的順序，一個一個把點蓋章確定。</div>
+      <p>重複以下兩步，直到所有點都確定：</p>
+      <div class="formula">① 從還沒確定的點裡，選暫定距離最小的 u，蓋章「已確定」
 ② 對 u 的每個鄰居 v 做鬆弛</div>
-      <p>這是<b>貪婪法</b>：每輪只做眼前最好的選擇。為什麼可以放心確定 u？因為所有權重 <b>≥ 0</b>，任何繞到別處再回來的路只會更長，不可能比 d(u) 更短。</p>
+      <p>這叫<b>貪婪法</b>：每輪只挑眼前最好的。為什麼挑了不會後悔？因為走道時間都 <b>≥ 0</b>，繞去別處只會更久，不可能比 d(u) 更快。</p>
       <p>右圖是初始狀態：<span style="color:var(--blue)">藍框</span>是候選、<span style="color:var(--green)">綠色</span>是已確定、<span style="color:var(--accent)">橘色</span>是這一輪正在處理的節點。</p>`,
     enter: ({ scene }) => GR.draw(scene, G, { dist: INIT, done: new Set() }),
   },
   {
     kind: "範例 1", title: "前兩輪：確定 S，再確定 B",
-    html: `<p>看動畫逐個事件播放。第 1 輪確定 S，鬆弛出 A = 4、B = 2；第 2 輪 B 最小，確定 B，再從 B 往外鬆弛。</p><div id="tb"></div>`,
+    html: `<p>動畫會一個事件一個事件播放。</p>
+      <p>第 1 輪：確定 S，從 S 更新出 A = 4、B = 2。</p>
+      <p>第 2 輪：B 的 2 最小，確定 B，再從 B 往外更新。</p><div id="tb"></div>`,
     enter: ({ scene, text }) => play(scene, text.querySelector("#tb"), RUN.trace.slice(0, iPopA), 1000),
   },
   {
     kind: "先想再看", title: "第 3 輪會確定哪一個？",
-    html: `<p>現在 S、B 已確定。下一輪 Dijkstra 會確定哪個節點？</p><div id="tb"></div>`,
+    html: `<p>現在 S、B 已確定。下一輪會確定哪一個點？</p><div id="tb"></div>`,
     quiz: { options: ["A（暫定 3）", "C（暫定 10）", "D（暫定 12）", "T（還是 ∞）"], answer: 0, hint: "再想想：規則是「未確定的節點裡，暫定距離最小的」。",
-      explain: "答對。A 的 3 最小，所以確定 A = 3。接著從 A 鬆弛 C：3 + 5 = 8 &lt; 10，C 被更新成 8。距離近的先確定，遠的節點會被一再更新。" },
+      explain: "答對。A 的 3 最小，所以確定 A = 3。接著從 A 更新 C：3 + 5 = 8，比 10 小，C 改成 8。記住：近的先確定，遠的會被一再更新。" },
     enter: ({ scene, text }) => {
       const ev = RUN.trace[iPopA - 1];
       GR.draw(scene, G, { dist: ev.dist, done: ev.done });
@@ -462,8 +532,9 @@ const steps = [
   },
   {
     kind: "範例 2", title: "跑完全部，沿前一站回溯",
-    html: `<p>繼續跑到所有節點都確定。最後 d(T) = <b>13</b>。</p>
-      <p>每個節點記得的「前一站」連起來是一棵<b>最短路徑樹</b>（淺藍色）。從 T 往回追：T ← D ← C ← A ← B ← S，反過來就是最快路線：</p>
+    html: `<p>繼續跑，直到每個點都確定。最後 d(T) = <b>13</b>。</p>
+      <p>每個點都記得「前一站」，連起來是一棵<b>最短路徑樹</b>（淺藍色），像族譜一樣，每個點都有一個「上一代」。</p>
+      <p>從 T 往回追：T ← D ← C ← A ← B ← S。倒過來就是最快路線：</p>
       <div class="formula">S → B → A → C → D → T = 2 + 1 + 5 + 2 + 3 = 13</div><div id="tb"></div>`,
     enter: ({ scene, text }) => {
       const box = text.querySelector("#tb"), fin = RUN.trace[RUN.trace.length - 1];
@@ -482,7 +553,7 @@ const steps = [
   },
   {
     kind: "範例 3", title: "動手調：走道變慢會怎樣",
-    html: `<p>拖動滑桿改變兩段走道的時間，看最短路線怎麼換。</p>
+    html: `<p>拖動滑桿，改變兩段走道要花的時間，看最快路線會不會換。</p>
       <div class="slider"><label><span>A–C 走道</span><b id="acv"></b></label><input id="ac" type="range" min="1" max="14" step="1" value="5"></div>
       <div class="slider"><label><span>D–T 走道</span><b id="dtv"></b></label><input id="dt" type="range" min="1" max="14" step="1" value="3"></div>
       <div class="readout"><div><small>最快路線</small><b id="ro1" style="font-size:14px"></b></div><div><small>S → T 時間</small><b id="ro2"></b></div><div><small>確定順序</small><b id="ro3" style="font-size:14px"></b></div></div>
@@ -505,10 +576,11 @@ const steps = [
   },
   {
     kind: "先想再看", title: "如果有一條邊是負的",
-    html: `<p>換一張單向的小圖：S → A 要 2，S → B 要 3，B → A 是 <b style="color:var(--accent)">−2</b>（例如走這段可以順便回收一個空棧板，抵掉時間成本）。</p>
-      <p>Dijkstra 第 2 輪會確定 A = 2，之後不再更新。真正從 S 到 A 的最短距離是多少？</p>`,
+    html: `<p>換一張單向的小圖：S → A 要 2，S → B 要 3，B → A 是 <b style="color:var(--accent)">−2</b>。</p>
+      <p>負數可以想成：走這段能順便回收空棧板，等於倒賺 2 分鐘。</p>
+      <p>Dijkstra 第 2 輪就把 A 蓋章為 2，之後不再改。真正從 S 到 A 最快是多少？</p>`,
     quiz: { options: ["2，Dijkstra 沒錯", "1", "0", "−2"], answer: 1, hint: "把 S → B → A 這條路的權重加起來看看。",
-      explain: "答對。S → B → A = 3 + (−2) = 1，比 2 還短，但 A 早就被宣告確定了。Dijkstra 的保證建立在「權重 ≥ 0，繞路只會更長」；有負權重時要改用 Bellman–Ford，它的代價是 O(VE)。" },
+      explain: "答對。S → B → A = 3 + (−2) = 1，比 2 還快，可是 A 早就被蓋章，改不回來了。Dijkstra 的保證靠的是「權重 ≥ 0，繞路只會更久」。有負數時要改用 Bellman–Ford（把每條邊反覆檢查很多輪），比較慢，約 O(VE)。" },
     enter: ({ scene }) => {
       const r = GR.dijkstra(NEG.nodes, NEG.edges, "S");
       GR.draw(scene, NEG, { dist: r.dist, done: new Set(["S", "A"]), title: "Dijkstra 的答案：d(A) = 2" });
@@ -517,10 +589,11 @@ const steps = [
   },
   {
     kind: "小結", title: "這一課你學會了",
-    html: `<p>✓ 圖、節點、邊、權重、路徑長度的定義</p>
-      <p>✓ 鬆弛：d(u) + w &lt; d(v) 就更新，並記下前一站</p>
-      <p>✓ Dijkstra 每輪確定暫定距離最小的節點，靠的是權重 ≥ 0</p>
-      <p>✓ 用前一站回溯出路線；負權重要改用 Bellman–Ford</p>
+    html: `<div class="memo"><span class="tag">口訣</span><p class="rhyme">記暫定、挑最近、蓋章不回頭</p>
+        <ol><li>每個點記一個「目前最快」的暫定距離。</li><li>每輪挑最近的那個，蓋章確定。</li><li>從它出發更新鄰居。前提：權重不能是負的。</li></ol></div>
+      <p>✓ 圖、節點、邊、權重、路徑長度</p>
+      <p>✓ 鬆弛：繞過去比較快就更新，並記下前一站</p>
+      <p>✓ 用前一站倒著追出路線；有負權重改用 Bellman–Ford</p>
       <p>下一步：往下做 3 題練習，再用 <code>heapq</code> 寫出同一個答案，最後寫出你的 5 句展示說明。</p>`,
     enter: ({ scene }) => {
       const fin = RUN.trace[RUN.trace.length - 1];

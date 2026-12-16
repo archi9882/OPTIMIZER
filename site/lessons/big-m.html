@@ -17,7 +17,7 @@
   <div class="lesson-head">
     <div class="crumb">階段 2 · LP / MILP 建模與 Solver · 第 3 課</div>
     <h1>Big-M 與二元變數的邏輯限制</h1>
-    <p>工廠的決策常是「要不要」：要不要開機、要不要生產、誰先做。用二元變數 y 加上 Big-M，把這些「如果…就…」寫成線性限制，再看懂 M 為什麼要取最緊的上界，最後用 gurobipy 驗證。</p>
+    <p>工廠很多決定是「要不要」：要不要開機、要不要生產、誰先做。這一課教你用一個只能是 0 或 1 的「開關」變數 y，加上一個夠大的數字 M（Big-M），把「如果…就…」寫成 solver 看得懂的式子。也會看懂 M 為什麼不能太大、也不能太小，最後用 gurobipy 驗證。</p>
     <a class="colab-btn" href="https://colab.research.google.com/github/archi9882/optimizer/blob/main/notebooks/big-m.ipynb" target="_blank" rel="noopener"><img src="https://colab.research.google.com/assets/colab-badge.svg" alt="" width="117" height="20"> 在 Colab 開啟本課 notebook</a>
     <div class="toc"><a href="#player">① 分步動畫（10 步）</a><a href="#exercises">② 練習：大學生</a><a href="#grad-ex">碩士生</a><a href="#phd-ex">博士生</a><a href="#code">③ 用 Solver 驗證</a><a href="#showcase">④ 像專家一樣展示</a></div>
     <div class="tier-tabs" role="tablist" aria-label="學習層級與練習難度">
@@ -31,9 +31,25 @@
   <div class="tier-panel" data-tier="ug">
   <div class="player" id="player"></div>
 
+  <div class="card">
+    <h3>名詞小辭典</h3>
+    <dl class="glossary">
+      <dt>二元變數</dt><dd>只能是 0 或 1 的變數，像電燈開關：1 = 開，0 = 關。</dd>
+      <dt>MILP</dt><dd>混合整數線性規劃：LP 再加上「有些變數只能是整數」。</dd>
+      <dt>Big-M</dt><dd>一個夠大的數字 M。寫成 x ≤ M·y：開關關著（y = 0）時 x 只能是 0；開著時 x 最多到 M。M 就像閘門拉起來的高度。</dd>
+      <dt>固定成本／變動成本</dt><dd>固定成本：只要開機就得付，做 1 件或 10 件都一樣。變動成本：每做一件付一次。</dd>
+      <dt>LP 鬆弛</dt><dd>先假裝開關可以「開一半」（y = 0.3），題目變回普通 LP，很快算出「答案不可能比這更好」的估計。<small>和 Dijkstra 的「鬆弛」同名但不同意思。</small></dd>
+      <dt>上界／下界</dt><dd>答案的天花板和地板。求最小成本時，LP 鬆弛給的是地板（下界）。</dd>
+      <dt>差距（gap）</dt><dd>估計值和真正答案差多少。差距越小，solver 越快收工。</dd>
+      <dt>Branch and Bound</dt><dd>分支定界：把 y = 0 和 y = 1 兩種情況分開試，用界把「不可能更好」的分支剪掉。</dd>
+      <dt>最小批量</dt><dd>「不做，或至少做 L 件」的規定。</dd>
+      <dt>指示限制</dt><dd>直接告訴 solver「y = 0 時 x = 0」，不用自己挑 M。</dd>
+    </dl>
+  </div>
+
   <section class="block" id="exercises">
     <h2>練習</h2>
-    <p class="lead">練習分三層難度：這裡是<b>大學生</b>，<a href="#grad-ex">碩士生</a>與<a href="#phd-ex">博士生</a>在上方分頁。每題都有一本對應的 Colab notebook（答題列的「在 Colab 做這題」），內含解題程式、自動檢查與迭代動畫。答案以數字作答，系統自動檢查（對應 notebook 裡的 <code>assert</code>）。可以回到上方第 4、6 步的滑桿驗證你的推論。</p>
+    <p class="lead">這裡是<b>大學生</b>難度，<a href="#grad-ex">碩士生</a>與<a href="#phd-ex">博士生</a>在上方分頁。填入數字、按「檢查」就知道對不對。每題都能按「在 Colab 做這題」，在 Google 的免費線上 Python 筆記本裡用程式再算一次，裡面有解題程式和動畫。卡住時，回到上方第 4、6 步拖拖看滑桿。</p>
 
     <div class="card" data-ex="e1">
       <div class="lvl">大學生 · 基礎</div>
@@ -62,7 +78,7 @@
 
   <section class="block" id="code">
     <h2>用 Solver 驗證</h2>
-    <p class="lead">同一個機台啟用模型用 gurobipy 寫：先確認開機決策和動畫一致，再比較 M 取產能與 M 取 1000 時，LP 鬆弛下界差多少。</p>
+    <p class="lead">同一個機台啟用模型用 gurobipy 寫。先確認開機決策和動畫一致，再比較 M 取產能、和 M 隨手取 1000 時，LP 鬆弛的下界差多少。<b>下界</b>是 solver 證明「成本不可能比這更低」的數字，越接近真正答案，solver 越快確定最佳解。</p>
 <pre><code>import gurobipy as gp
 from gurobipy import GRB
 
@@ -146,15 +162,22 @@ portfolio/big-m.gif                # 這一課的成果動畫：M 變大，鬆�
   <div class="tier-panel" data-tier="grad" hidden>
   <section class="block" id="grad">
     <h2>碩士生層：凸包、緊的建模與切割平面</h2>
-    <p class="lead">大學生層知道「M 要取最緊的上界」。這一層說明為什麼：好的建模讓 LP 鬆弛接近整數解的凸包，Branch and Bound 要搜的節點就少；建模本身不夠緊時，用切割平面補。</p>
+    <p class="lead">大學生層知道「M 要取最緊的上界」。這一層說明為什麼：好的建模讓 LP 鬆弛接近整數解的凸包，Branch and Bound 要搜的節點就少；建模本身不夠緊時，用切割平面補。先看白話版，再看嚴謹版。</p>
+
+    <div class="plain">
+      <span class="tag">白話先講</span>
+      <p><b>凸包</b>：把所有整數解想成釘在木板上的釘子，用一條橡皮筋把它們全部圈起來，橡皮筋圍出的形狀就是凸包。</p>
+      <p><b>緊的建模</b>：LP 鬆弛是一個罩在釘子外面的「外殼」，一定比凸包大。外殼貼得越緊，solver 估的界越準，要試的情況越少。M 取太大，外殼就鬆垮垮。</p>
+      <p><b>切割平面</b>：發現外殼有一角多出來（出現「開一半」的分數解），就補一刀把它切掉，但不能切到任何一根釘子。</p>
+    </div>
 
     <div class="card">
-      <div class="lvl">背景與定義</div>
+      <div class="lvl">再嚴謹 · 背景與定義</div>
       <h3>LP 鬆弛、凸包、有效不等式</h3>
       <p>MILP 的整數可行點集合 X，它的<b>凸包</b> conv(X) 是包住所有整數解的最小凸多面體。如果 LP 鬆弛剛好等於 conv(X)，這個建模叫<b>理想建模</b>（ideal formulation），解 LP 就得到整數解。</p>
       <p>兩個建模 P<sub>1</sub>、P<sub>2</sub> 描述同一組整數解，若 P<sub>1</sub> ⊂ P<sub>2</sub>，P<sub>1</sub> 就比較<b>緊</b>，LP 下界比較好。M 取得越大，鬆弛多面體越大，下界越鬆。</p>
       <p><b>有效不等式</b>（valid inequality）：所有整數可行解都滿足的線性不等式。<b>切割平面法</b>：解 LP 鬆弛，找一條有效不等式把目前的分數解切掉，加回去再解。Gomory cut、cover cut、flow cover 都是 solver 會自動加的切割。</p>
-      <p><b>複雜度</b>：MILP 是 NP-hard，Branch and Bound 最壞要搜指數多個節點。緊的建模與切割不改變最壞複雜度，但在實務上常常把節點數從幾百萬降到幾百。</p>
+      <p><b>複雜度</b>：MILP 是 <b>NP-hard</b>（目前沒有已知的快速解法，規模一大就很難），Branch and Bound 最壞要搜指數多個節點。緊的建模與切割不改變最壞複雜度，但在實務上常常把節點數從幾百萬降到幾百。</p>
     </div>
 
     <div class="card">
@@ -174,6 +197,16 @@ portfolio/big-m.gif                # 這一課的成果動畫：M 變大，鬆�
       <div class="lvl">範例 3</div>
       <h3>排序的 Big-M 天生就弱</h3>
       <p>大學生層範例 3：J1 加工 3、J2 加工 5、M = 8。LP 鬆弛取 z = 0.5，兩條限制各被放寬 4：S<sub>1</sub> = 1、S<sub>2</sub> = 0 同時滿足 ①、②。完工時間下界只有 max(1 + 3, 0 + 5) = 5，真解是 8。這個下界就只是「最長那張工單的加工時間」，對分支幾乎沒幫助。這就是排程題中規模以上改用 CP-SAT 的 <code>NoOverlap</code> 或 time-indexed 建模的理論原因。</p>
+    </div>
+
+    <div class="memo">
+      <span class="tag">記住這幾句</span>
+      <ol>
+        <li>凸包 = 橡皮筋圈住所有整數解；LP 鬆弛 = 罩在外面的外殼。</li>
+        <li>外殼越貼，下界越好，Branch and Bound 越快。</li>
+        <li>單一機台 M = 產能時剛好是凸包；好幾台合起來，可能還要用切割補。</li>
+        <li>排序的 Big-M 天生很鬆，規模一大就改用 CP-SAT。</li>
+      </ol>
     </div>
 
     <h3 class="sub" id="grad-ex">練習</h3>
@@ -206,12 +239,19 @@ portfolio/big-m.gif                # 這一課的成果動畫：M 變大，鬆�
     <h2>博士生層：拉格朗日鬆弛、析取凸包與強建模</h2>
     <p class="lead">碩士生層用凸包和切割平面解釋什麼叫「緊」。這一層換三個研究上常用的角度：把難纏的限制搬進目標函數（拉格朗日鬆弛），一次寫出「二選一」的凸包（Balas 的析取規劃），以及比較同一個問題的弱建模與強建模。</p>
 
+    <div class="plain">
+      <span class="tag">白話先講</span>
+      <p><b>拉格朗日鬆弛</b>：把最難搞、把大家綁在一起的那條規定（總共要做 10 件）拿掉，改成「罰款」：少做一件就罰 λ 元。這樣每台機台可以各自決定，大題拆成幾個小題。接著調整罰款：做太少就加罰，做太多就減罰，這叫<b>次梯度法</b>。</p>
+      <p><b>析取規劃</b>：「二選一」（J1 先或 J2 先）最緊的寫法，是替每種情況各複製一份變數，再用比例混合。變數變多，但外殼更貼。</p>
+      <p><b>強建模</b>：同一件事多寫幾條比較細的限制，有時反而解得更快，因為外殼更貼。</p>
+    </div>
+
     <div class="card">
-      <div class="lvl">背景與定義</div>
+      <div class="lvl">再嚴謹 · 背景與定義</div>
       <h3>拉格朗日對偶、Geoffrion 定理、析取凸包</h3>
       <p><b>拉格朗日鬆弛</b>：機台啟用模型裡，把耦合所有機台的需求限制 Σx<sub>k</sub> = D 拿掉，改在目標加上懲罰 λ(D − Σx<sub>k</sub>)：</p>
       <div class="formula">L(λ) = λD + Σ<sub>k</sub> min { f·y<sub>k</sub> + (c<sub>k</sub> − λ)x<sub>k</sub> : 0 ≤ x<sub>k</sub> ≤ cap<sub>k</sub>·y<sub>k</sub>, y<sub>k</sub> ∈ {0, 1} }</div>
-      <p>每個 λ 都給出原問題的下界，而且問題拆成每台機台各自的小題。<b>拉格朗日對偶</b> max<sub>λ</sub> L(λ) 是分段線性的凹函數，用<b>次梯度法</b>求：g = D − Σx<sub>k</sub>(λ)，λ ← λ + t<sub>k</sub>·g，步長 t<sub>k</sub> 逐漸變小。</p>
+      <p>每個 λ 都給出原問題的下界，而且問題拆成每台機台各自的小題。<b>拉格朗日對偶</b> max<sub>λ</sub> L(λ) 是分段線性的<b>凹函數</b>（像倒扣的碗，只有一個山頂），用<b>次梯度法</b>求：g = D − Σx<sub>k</sub>(λ)，λ ← λ + t<sub>k</sub>·g，步長 t<sub>k</sub> 逐漸變小。</p>
       <p><b>Geoffrion 定理</b>（1974）：拉格朗日對偶的值，等於「子問題取凸包、被拿掉的限制保留」的 LP。若子問題的 LP 鬆弛本身就是凸包（<b>整數性質</b>），拉格朗日下界就只等於一般的 LP 鬆弛下界，不會更好。這裡 M = 產能時每台機台的子問題正是凸包（碩士生層範例 1），所以下界剛好是 LP 鬆弛的 74。想要比 LP 更好的下界，就得挑一個沒有整數性質的子問題來鬆弛。</p>
       <p><b>析取規劃</b>（Balas，1979）：「x 屬於 P<sub>1</sub> 或 P<sub>2</sub>」的凸包，可以把變數複製成 x = x<sup>1</sup> + x<sup>2</sup>，要求 x<sup>k</sup> 落在 z<sub>k</sub>·P<sub>k</sub>（把 P<sub>k</sub> 依 z<sub>k</sub> 縮放），z<sub>1</sub> + z<sub>2</sub> = 1。這是那個析取最緊的寫法，代價是變數變多；Big-M 不用複製變數，但比較鬆。注意：每個析取各自取凸包，不等於整個問題的凸包。</p>
     </div>
@@ -244,6 +284,16 @@ portfolio/big-m.gif                # 這一課的成果動畫：M 變大，鬆�
       <p>「沒開倉就不能服務」有兩種寫法。<b>弱</b>：每個倉庫一條 Σ<sub>j</sub> x<sub>ij</sub> ≤ 4·y<sub>i</sub>（M = 4）。<b>強</b>：每對一條 x<sub>ij</sub> ≤ y<sub>i</sub>（M = 1）。兩者的整數解完全一樣，最佳都是只開倉庫 2，總成本 32。強建模的 LP 鬆弛直接等於 32；弱建模的 LP 鬆弛會把 y 開成分數。限制條數從 3 條變 12 條，下界卻好很多：限制多不一定比較慢。</p>
     </div>
 
+    <div class="memo">
+      <span class="tag">記住這幾句</span>
+      <ol>
+        <li>拉格朗日：難的限制改成罰款，問題拆小；最佳罰款 λ* 就是影子價格。</li>
+        <li>Geoffrion：子問題本來就是凸包時，拉格朗日下界不會比 LP 鬆弛好。</li>
+        <li>析取凸包：複製變數，比 Big-M 緊，代價是變數變多。</li>
+        <li>限制多不一定慢：x<sub>ij</sub> ≤ y<sub>i</sub> 比合併成一條緊很多。</li>
+      </ol>
+    </div>
+
     <h3 class="sub" id="phd-ex">練習</h3>
     <div class="card" data-ex="d1">
       <div class="lvl">博士生 · 基礎</div>
@@ -274,10 +324,17 @@ portfolio/big-m.gif                # 這一課的成果動畫：M 變大，鬆�
     <h2>實務層：開機決策、排序變數與數值陷阱</h2>
     <p class="lead">真實排程的二元變數數量會爆炸，M 要從資料算，solver 的容差會讓太大的 M 產生「幽靈產量」。這一層處理這三件事。</p>
 
+    <div class="plain">
+      <span class="tag">白話先講</span>
+      <p>① 工單一多，「誰先做」的開關就爆炸：每兩張工單就要一個開關。</p>
+      <p>② M 要從資料算，不能隨手寫 1000。</p>
+      <p>③ solver 判斷「是不是 0」時允許一點點誤差。M 太大時，這點誤差會被放大，變成「報表說沒開機，卻生產了 7 件」的<b>幽靈產量</b>。</p>
+    </div>
+
     <div class="card">
       <div class="lvl">APS-lite 零件</div>
       <div class="aps-map"><span>ERP 工單</span><i>→</i><span class="on">MILP / CP-SAT 排程</span><i>→</i><span>Tabu 改善</span><i>→</i><span>甘特圖與 KPI</span></div>
-      <p>這一課是排程段的兩塊零件：① <b>模組 A</b> 的開機與換線決策（有生產才付固定成本、最小批量）；② <b>模組 B</b> 小規模 MILP 的工單排序限制。M 由一支函式從 ERP 的工作日曆與加工時間算出來，規模超過 MILP 能負擔時，同一段邏輯改交給 CP-SAT 的 interval 變數。</p>
+      <p>這一課是排程段的兩塊零件：① <b>模組 A</b> 的開機與換線決策（有生產才付固定成本、最小批量）；② <b>模組 B</b> 小規模 MILP 的工單排序限制。M 由一支函式從 ERP 的工作日曆與加工時間算出來，規模超過 MILP 能負擔時，同一段邏輯改交給 CP-SAT（Google OR-Tools 裡專門解排程與邏輯限制的求解器）的 interval 變數（代表一段時間區間的變數）。</p>
     </div>
 
     <div class="card">
@@ -285,7 +342,7 @@ portfolio/big-m.gif                # 這一課的成果動畫：M 變大，鬆�
       <h3>變數規模、M 的來源、容差</h3>
       <p><b>規模</b>：一台機台上 n 張工單，兩兩要一個排序變數 z，共 n(n − 1)/2 個。10 張是 45 個，50 張是 1,225 個，300 張是 44,850 個，而且每個 z 都帶兩條弱的 Big-M 限制。這就是模組 B「小規模 MILP、中規模 CP-SAT、大規模 Tabu」分工的原因。</p>
       <p><b>M 的來源</b>：排序限制的 M 取「這台機台上所有工單的加工時間總和，加上最多可能的換線時間」，或排程期間長度（工作日曆），取兩者較小的。開機限制的 M 取產能。都從資料算，不寫死。</p>
-      <p><b>容差</b>：Gurobi 的 <code>IntFeasTol</code> 預設 10<sup>−5</sup>，y = 0.00001 會被當成 0。M = 10<sup>6</sup> 時，<code>x ≤ M·y</code> 允許 x = 10，solver 回報「沒開機」卻生產了 10 件。M 越大，這種漏洞越大。另一個選擇是指示限制（<code>addGenConstrIndicator</code>），讓 solver 自己處理。</p>
+      <p><b>容差</b>（solver 判斷「這個數算不算整數」時允許的誤差）：Gurobi 的 <code>IntFeasTol</code> 預設 10<sup>−5</sup>，y = 0.00001 會被當成 0。M = 10<sup>6</sup> 時，<code>x ≤ M·y</code> 允許 x = 10，solver 回報「沒開機」卻生產了 10 件。M 越大，這種漏洞越大。另一個選擇是指示限制（<code>addGenConstrIndicator</code>），讓 solver 自己處理。</p>
     </div>
 
     <div class="card">
@@ -318,6 +375,16 @@ def big_m(machine):
       <div class="lvl">範例 3</div>
       <h3>幽靈產量：容差乘上 M</h3>
       <p>某版本把開機限制寫成 <code>x ≤ 1e6 · y</code>。報表顯示 M2 沒開機，但產量欄是 7 件。原因：y = 7 × 10<sup>−6</sup> 小於 <code>IntFeasTol</code>，被當成 0，而 M·y = 7。修法：M 改成產能、或改用指示限制，並在可行性檢查器加一條「y = 0 的機台產量必須是 0」。</p>
+    </div>
+
+    <div class="memo">
+      <span class="tag">記住這幾句</span>
+      <ol>
+        <li>一台機台 n 張工單，要 n(n − 1)/2 個排序開關。</li>
+        <li>M = min(加工時間總和 + 換線時間, 工作日曆時數)，從資料算。</li>
+        <li>幽靈產量最多約 M × 容差；M 取產能，或改用指示限制。</li>
+        <li>小規模 MILP、中規模 CP-SAT、大規模 Tabu。</li>
+      </ol>
     </div>
 
     <h3 class="sub">練習</h3>
@@ -361,26 +428,30 @@ const CAP = 8, relaxBound = M => 5 * CAP - 20 * CAP / M;
 const steps = [
   {
     kind: "情境", title: "這週要開哪幾台機台？",
-    html: `<p>本週要生產 <b>10</b> 件，有三台機台可以用。每台有產能上限、每件的變動成本，還有一筆<b>開機固定成本</b>（換線、暖機、排人）。</p>
-      <p>M1、M2 便宜但小台，M3 大台但每件比較貴。開兩台要付兩次固定成本，只開 M3 只付一次。</p>
-      <p>這種「要不要開」的決策，上一課的 LP 寫不出來。這一課就是要補上這塊。</p>`,
+    html: `<p>本週要生產 <b>10</b> 件，有三台機台。每台有三個數字：最多能做幾件（<b>產能</b>）、每做一件的成本（<b>變動成本</b>），以及只要開機就得付的一筆錢（<b>固定成本</b>，例如換線、暖機、排人）。</p>
+      <p>M1、M2 便宜但小台；M3 大台，但每件比較貴。開兩台要付兩次固定成本，只開 M3 只付一次。</p>
+      <p>「要不要開」這種決定，上一課的 LP 寫不出來。這一課來補上。</p>`,
     enter: ({ scene }) => BM.drawMachines(scene, {}),
   },
   {
     kind: "背景與定義", title: "二元變數：把「要不要」變成數字",
-    html: `<p><b>二元變數</b> y ∈ {0, 1}：y = 1 表示開機，y = 0 表示關機。含有整數或二元變數的線性模型叫 <b>MILP</b>（混合整數線性規劃）。</p>
-      <p>我們要表達的邏輯是：<b>沒開機就不能生產</b>。右圖綠色是所有合法的 (x, y)：</p>
+    html: `<div class="plain">把「要不要」變成電燈開關：1 是開，0 是關。</div>
+      <p><b>二元變數</b> y ∈ {0, 1}：y 只能是 0 或 1。y = 1 開機，y = 0 關機。</p>
+      <p>模型裡有這種只能取整數的變數，就叫 <b>MILP</b>（混合整數線性規劃）。</p>
+      <p>要表達的規定是：<b>沒開機就不能生產</b>。右圖綠色是所有合法的 (x, y)：</p>
       <div class="formula">y = 0　→　x 只能是 0
 y = 1　→　0 ≤ x ≤ 產能</div>
-      <p>這是一個點加一條線段，不是凸的區域，LP 的限制式畫不出這種形狀。</p>`,
+      <p>它是一個點加一條線段，中間是斷開的。LP 只能畫出「連成一整塊、沒有凹洞」的區域，畫不出這種形狀。</p>`,
     enter: ({ scene }) => BM.drawPlane(scene, { cap: CAP }),
   },
   {
     kind: "背景與定義", title: "Big-M：一條線性限制表達「如果…就…」",
-    html: `<p>Big-M 法則用一條限制把兩種情況綁在一起：</p>
+    html: `<div class="plain">把 M 想成閘門拉起來的高度：y = 0 閘門關到底，什麼都過不去；y = 1 閘門拉到 M，貨物可以通過。</div>
+      <p>Big-M 用一條限制把兩種情況綁在一起：</p>
       <div class="formula">x ≤ M · y,　y ∈ {0, 1}</div>
-      <p>y = 0 時右邊是 0，逼 x = 0；y = 1 時右邊是 M，只要 M 不小於 x 的上界，這條限制就等於不存在。</p>
-      <p>所以 <b>M 是 x 的上界</b>。右圖紅色區是把 y 放寬成 0 到 1 的實數後（<b>LP 鬆弛</b>）的可行域，solver 就是靠它算下界。</p>`,
+      <p>y = 0：右邊是 0，逼 x = 0。<br>y = 1：右邊是 M。只要 M 不小於 x 最多可能的值，這條限制就像不存在。</p>
+      <p>所以 <b>M 要等於 x 的上限</b>。</p>
+      <p>右圖紅色區是 <b>LP 鬆弛</b>：solver 先假裝 y 可以「開一半」（例如 0.5），題目就變回普通 LP，很快算出「答案不可能比這更好」的界。</p>`,
     enter: ({ scene }) => {
       BM.drawPlane(scene, { cap: CAP });
       const t = setTimeout(() => BM.drawPlane(scene, { cap: CAP, M: CAP, region: true }), 900);
@@ -389,7 +460,7 @@ y = 1　→　0 ≤ x ≤ 產能</div>
   },
   {
     kind: "範例 1", title: "機台啟用：固定成本決定開幾台",
-    html: `<p>每台機台一個 y<sub>k</sub>，限制和目標：</p>
+    html: `<p>每台機台一個開關 y<sub>k</sub>（k 是第幾台）。限制和目標：</p>
       <div class="formula">x<sub>k</sub> ≤ 產能<sub>k</sub> · y<sub>k</sub>
 min Σ f · y<sub>k</sub> + Σ 變動成本<sub>k</sub> · x<sub>k</sub></div>
       <div class="slider"><label><span>每台開機固定成本 f</span><b id="fv"></b></label><input id="f" type="range" min="0" max="50" step="1" value="10"></div>
@@ -411,10 +482,10 @@ min Σ f · y<sub>k</sub> + Σ 變動成本<sub>k</sub> · x<sub>k</sub></div>
   },
   {
     kind: "先想再看", title: "M 設成 100 會怎樣？",
-    html: `<p>只看一台機台：每件賺 5 千元，開機固定成本 20 千元，產能 8 件，<b>max 5x − 20y</b>。真正的最佳解是開機、做滿 8 件，利潤 20。</p>
-      <p>如果把限制寫成 <b>x ≤ 100y</b>（M = 100），LP 鬆弛會讓 y 等於多少？</p>`,
+    html: `<p>只看一台機台：每件賺 5 千元，開機要付 20 千元，最多做 8 件，目標是 <b>max 5x − 20y</b>。真正最好的做法是開機、做滿 8 件，利潤 20。</p>
+      <p>如果把限制寫成 <b>x ≤ 100y</b>（M = 100），LP 鬆弛（y 可以開一半）會讓 y 等於多少？</p>`,
     quiz: { options: ["y = 1", "y = 0.5", "y = 0.08", "y = 0"], answer: 2, hint: "再想想：x 想做滿 8 件，y 只要大到讓 8 ≤ 100y 成立就好，y 越小固定成本扣越少。",
-      explain: "答對。8 ≤ 100y，所以 y = 0.08 就夠了。鬆弛解只付 0.08 × 20 = 1.6 的固定成本，算出上界 38.4，比真解 20 高很多。看右圖：M 變大，紅色鬆弛區被壓扁，鬆弛解溜到 y 很小的地方。" },
+      explain: "答對。8 ≤ 100y，所以 y = 0.08 就夠了，等於只付 8% 的開機費（1.6 千元），算出的上界 38.4 比真解 20 高很多。閘門拉得太高，只開一條縫，貨就全過去了。看右圖：M 變大，紅色區被壓扁，鬆弛解溜到 y 很小的地方。" },
     enter: ({ scene }) => BM.drawPlane(scene, { cap: CAP, M: CAP, region: true, opt: true }),
     onAnswer: ({ scene }) => BM.animate(2200, t => BM.drawPlane(scene, { cap: CAP, M: CAP + (100 - CAP) * t, region: true, opt: true })),
   },
@@ -423,7 +494,7 @@ min Σ f · y<sub>k</sub> + Σ 變動成本<sub>k</sub> · x<sub>k</sub></div>
     html: `<p>拖動 M，比較鬆弛上界和真正的最佳利潤 20。</p>
       <div class="slider"><label><span>M</span><b id="mv"></b></label><input id="m" type="range" min="8" max="200" step="1" value="8"></div>
       <div class="readout"><div><small>鬆弛解 y</small><b id="ro1"></b></div><div><small>鬆弛上界</small><b id="ro2"></b></div><div><small>和真解差距</small><b id="ro3"></b></div></div>
-      <p style="font-size:14px;color:var(--muted);margin-top:10px">差距越大，Branch and Bound 要分支越多次才能證明最佳。M 大到 10<sup>6</sup> 還會讓 y = 10<sup>−5</sup> 這種值被 solver 當成 0，造成數值錯誤。<b>原則：M 取最緊的合理上界</b>，這裡就是產能 8。</p>`,
+      <p style="font-size:14px;color:var(--muted);margin-top:10px">差距越大，solver 越難確定答案。它用 <b>Branch and Bound</b>（分支定界：把 y = 0 和 y = 1 分開試，用界剪掉不可能更好的分支）一路試下去，差距大就要試很多次。M 大到 10<sup>6</sup> 還會讓 y = 10<sup>−5</sup> 這種值被 solver 當成 0，造成數值錯誤。<b>原則：M 取最緊的合理上界</b>，這裡就是產能 8。</p>`,
     enter: ({ scene, text }) => {
       const mi = text.querySelector("#m");
       const upd = () => {
@@ -440,11 +511,11 @@ min Σ f · y<sub>k</sub> + Σ 變動成本<sub>k</sub> · x<sub>k</sub></div>
   },
   {
     kind: "範例 2", title: "最小批量：不做，或至少做 L 件",
-    html: `<p>換線很貴，所以規定：<b>要生產就至少 3 件</b>，最多 8 件。同一個 y 同時控制上下界：</p>
+    html: `<p>換線很貴，所以規定：<b>要做就至少做 3 件</b>，最多 8 件。這叫<b>最小批量</b>。同一個開關 y 同時管上下限：</p>
       <div class="formula">3 · y ≤ x ≤ 8 · y</div>
-      <p>y = 0 時兩邊都是 0；y = 1 時變成 3 ≤ x ≤ 8。下界也是一個 Big-M 的變形。</p>
+      <p>y = 0：兩邊都是 0，x 只能是 0。<br>y = 1：變成 3 ≤ x ≤ 8。下限也是 Big-M 的一種變形。</p>
       <div class="slider"><label><span>把 y 放寬成實數（LP 鬆弛）</span><b id="yv"></b></label><input id="y" type="range" min="0" max="1" step="0.05" value="1"></div>
-      <p style="font-size:14px;color:var(--muted)">y = 0.5 時 x 可以是 1.5 件，違反最小批量。這種分數解就是 solver 要繼續分支的原因。</p>`,
+      <p style="font-size:14px;color:var(--muted)">y = 0.5 時 x 可以是 1.5 件，違反最小批量。出現這種「開一半」的解，solver 就得繼續分開試 y = 0 和 y = 1。</p>`,
     enter: ({ scene, text }) => {
       const yi = text.querySelector("#y");
       const upd = () => { BM.drawBatch(scene, { L: 3, U: 8, y: +yi.value }); text.querySelector("#yv").textContent = (+yi.value).toFixed(2); };
@@ -454,10 +525,10 @@ min Σ f · y<sub>k</sub> + Σ 變動成本<sub>k</sub> · x<sub>k</sub></div>
   },
   {
     kind: "範例 3：先想再看", title: "兩張工單誰先做？",
-    html: `<p>J1 加工 3 小時、J2 加工 5 小時，在同一台機台上不能重疊。用 z = 1 表示 J1 先做，兩條限制：</p>
+    html: `<p>J1 要加工 3 小時、J2 要 5 小時，同一台機台一次只能做一張。開關 z = 1 表示 J1 先做，z = 0 表示 J2 先做。S1、S2 是兩張的開工時間：</p>
       <div class="formula">① S1 + 3 ≤ S2 + M(1 − z)
 ② S2 + 5 ≤ S1 + M · z</div>
-      <p>M 取兩張工單加工時間總和 8。<b>當 z = 1（J1 先做）時，哪一條被 M 關掉？</b></p>`,
+      <p>M 取兩張加工時間的總和 8。<b>z = 1（J1 先做）時，哪一條被 M「關掉」（變成一定成立）？</b></p>`,
     quiz: { options: ["① 被關掉", "② 被關掉", "兩條都生效", "兩條都被關掉"], answer: 1, hint: "代入 z = 1：① 右邊的 M(1 − z) 變成 0，② 右邊的 M·z 變成 M。哪一條多了 M 的空間？",
       explain: "答對。z = 1 時 ① 變成 S1 + 3 ≤ S2，真的在要求 J2 等 J1 做完；② 右邊加了 8，變成永遠成立。z 像一個開關，決定哪一條限制生效。" },
     enter: ({ scene, answered }) => BM.drawGantt(scene, { z: 1, M: 8, hideStatus: !answered }),
@@ -468,7 +539,7 @@ min Σ f · y<sub>k</sub> + Σ 變動成本<sub>k</sub> · x<sub>k</sub></div>
     html: `<p>切換順序，再把 M 調小，看哪一條限制出事。</p>
       <div class="quiz" style="grid-template-columns:1fr 1fr"><button id="z1">z = 1：J1 先做</button><button id="z0">z = 0：J2 先做</button></div>
       <div class="slider"><label><span>M</span><b id="mv"></b></label><input id="m" type="range" min="2" max="20" step="1" value="8"></div>
-      <p style="font-size:14px;color:var(--muted)">M 小於 8 時，被「關掉」的那條其實沒關乾淨，合法的排程被判為不可行，solver 會給你錯的答案。M 也不要太大：取 8 就夠，這就是知識節點說的「最緊的合理上界」。</p>`,
+      <p style="font-size:14px;color:var(--muted)">M 小於 8 時，被「關掉」的那條其實沒關乾淨，合法的排程被判為不可行，solver 會給你錯的答案。M 也不要太大：取 8 就夠，這就是「最緊的合理上界」：剛好夠用，不多也不少。</p>`,
     enter: ({ scene, text }) => {
       let z = 1;
       const mi = text.querySelector("#m"), b1 = text.querySelector("#z1"), b0 = text.querySelector("#z0");
@@ -485,10 +556,10 @@ min Σ f · y<sub>k</sub> + Σ 變動成本<sub>k</sub> · x<sub>k</sub></div>
   },
   {
     kind: "小結", title: "這一課你學會了",
-    html: `<p>✓ 二元變數把「要不要」變成 0 或 1，MILP 的定義</p>
-      <p>✓ Big-M：x ≤ M·y 表達「沒開機就不能生產」，下界版本表達最小批量</p>
-      <p>✓ 二選一排序：z 決定哪一條限制生效，另一條被 M 關掉</p>
-      <p>✓ M 太大讓 LP 鬆弛變弱、求解變慢；M 太小誤殺可行解。取最緊的合理上界</p>
+    html: `<div class="memo"><span class="tag">口訣</span><p class="rhyme">開關乘上 M，夠用就好</p>
+        <ol><li>二元變數是開關，把「要不要」變成 0 或 1。</li><li>x ≤ M·y：沒開就不能做；M 取 x 真正的上限。</li><li>M 太大：估計太鬆、解很慢。M 太小：砍掉合法的答案。</li></ol></div>
+      <p>✓ 最小批量：3y ≤ x ≤ 8y</p>
+      <p>✓ 二選一排序：z 決定哪一條生效，另一條被 M 關掉</p>
       <p>下一步：做 3 題練習，用 gurobipy 比較兩種 M 的鬆弛差距，最後寫出你的 5 句展示說明。</p>`,
     enter: ({ scene }) => BM.drawMachines(scene, { plan: BM.planMachines(30), f: 30, title: "f = 30：只開 M3，總成本 80" }),
   },
