@@ -2,6 +2,9 @@
 // lesson 填 course.js 裡的課程 id：該課 href 有值（PR 已合併）時，清單會出現「開始上課」；
 // 不對應單一課程可省略 lesson。還沒合併時只顯示 PR 連結並標「待合併」，合併後自動切換，不必回來改。
 const UPDATES = [
+  { id: "2026-12-16-visuals", date: "2026-12-16", lesson: "dijkstra",
+    title: "每個範例與練習都加上示意圖和「看圖」白話說明",
+    pr: "https://github.com/archi9882/optimizer/pull/12" },
   { id: "2026-12-16-three-levels-colab", date: "2026-12-16", lesson: "dijkstra",
     title: "練習分大學生／碩士生／博士生三層，新增博士生層與迭代動畫，每題都能在 Colab 開啟",
     pr: "https://github.com/archi9882/optimizer/pull/10" },
