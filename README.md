@@ -11,12 +11,14 @@ Gogogo
 | `docs/learning-path.md` | 完整計畫：職缺技能拆解、6 階段學習路徑、作品集專案、AI 協作流程、技能對照表、展示方法 |
 | `docs/nodes/big-m-example.md` | 示範知識節點（Big-M 與二元變數），展示每個節點的格式 |
 | `notebooks/` | 每一課的 notebook（`dijkstra`、`lp-vertex`、`big-m`），與網站課程內容一致；`lesson_template.ipynb` 是新課範本 |
+| `notebooks/exercises/` | **每一題練習一本 notebook**（大學生／碩士生／博士生／實務，每課 12 題），含解題骨架、自動檢查、參考解答與迭代動畫；索引見 `notebooks/exercises/README.md` |
+| `tools/build_exercise_notebooks.py` | 從 `tools/exercise_specs_*.py` 產生練習 notebook；`--test` 會執行每題參考解答，確認答案和網站一致 |
 | `requirements.txt` | 本機執行 notebook 需要的套件 |
 | `site/` | 互動教學網站（GitHub Pages），分步動畫、練習自動檢查、展示範例；說明見 `site/README.md`。**新課 PR 需在 `site/js/updates.js` 加一筆提醒紀錄**，網站右上角鈴鐺才會顯示新課與 PR 連結 |
 
 ## 怎麼跑 notebook
 
-**學習課程（大學層）：用 Colab。** 網站每一課開頭都有「在 Colab 開啟」按鈕，點了就能在瀏覽器執行，不用安裝。需要 Gurobi 的課，第一格會用 `%pip install -q gurobipy` 安裝 pip 版，它內建限制規模的授權（約 2,000 個變數與限制），課程的小模型都夠用。
+**學習課程與練習：用 Colab。** 網站每一課開頭都有「在 Colab 開啟」按鈕，每一題練習的答題列也有「在 Colab 做這題」，點了就能在瀏覽器執行，不用安裝（練習 notebook 只用 Colab 內建的 numpy、scipy、networkx、matplotlib）。需要 Gurobi 的課，第一格會用 `%pip install -q gurobipy` 安裝 pip 版，它內建限制規模的授權（約 2,000 個變數與限制），課程的小模型都夠用。
 
 | 課程 | Colab |
 | --- | --- |
@@ -24,7 +26,9 @@ Gogogo
 | 階段 2：LP 最佳頂點 | [![在 Colab 開啟](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/archi9882/optimizer/blob/main/notebooks/lp-vertex.ipynb) |
 | 階段 2：Big-M 與二元變數 | [![在 Colab 開啟](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/archi9882/optimizer/blob/main/notebooks/big-m.ipynb) |
 
-**研究所層與實務層：改用本機。** 要接資料庫、跑大規模模型或調求解器參數時，本機環境比較穩定。需要 Python 3.10 以上：
+每一題練習（三課共 36 題）各有一本 Colab notebook，索引見 [`notebooks/exercises/README.md`](notebooks/exercises/README.md)。
+
+**實務層與大型模型：改用本機。** 要接資料庫、跑大規模模型或調求解器參數時，本機環境比較穩定。需要 Python 3.10 以上：
 
 ```bash
 git clone https://github.com/archi9882/optimizer.git
@@ -49,7 +53,7 @@ jupyter lab notebooks/
 6. 成果存檔：把圖或 GIF 存進 `portfolio/`。
 7. 展示練習：用展示框架寫出這一課成果的 5 句說明。
 
-每個知識點分成三層：**大學**（定義、直覺、手算）、**研究所**（理論證明、複雜度、進階建模）、**實務**（真實規模、求解器調參、ERP 串接，對應 APS-lite 的一塊零件）。細節見 `docs/learning-path.md` 的「三層架構」。
+每課的練習分三層難度：**大學生**（定義、直覺、手算）、**碩士生**（理論證明、複雜度、進階建模）、**博士生**（研究級方法：分解、凸包、內點法、演算法設計與分析）；另有**實務**分頁（真實規模、求解器調參、ERP 串接，對應 APS-lite 的一塊零件）。每一題都有對應的 Colab notebook，必要時附迭代動畫。細節見 `docs/learning-path.md` 的「三層架構」。
 
 ## 學習路徑（約 18 週）
 

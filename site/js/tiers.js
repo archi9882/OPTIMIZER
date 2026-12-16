@@ -1,5 +1,5 @@
-// 三層切換：大學（定義、直覺、手算）／研究所（理論、證明、複雜度）／實務（規模、調參、ERP 串接）。
-// 用 ?tier=grad 分享指定層級；用查詢字串而不是 #，因為分步播放器會把 # 改成 #step-N。
+// 層級切換：大學生／碩士生／博士生（練習難度遞增）＋ 實務（規模、調參、ERP 串接，對應 APS-lite）。
+// 用 ?tier=grad、?tier=phd、?tier=pro 分享指定層級；用查詢字串而不是 #，因為分步播放器會把 # 改成 #step-N。
 (function () {
   const tabs = [...document.querySelectorAll(".tier-tabs [data-tier]")];
   const panels = [...document.querySelectorAll(".tier-panel")];

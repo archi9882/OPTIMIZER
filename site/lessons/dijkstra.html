@@ -19,11 +19,12 @@
     <h1>Dijkstra：一步步擴展最短路徑</h1>
     <p>廠內的 AGV 要從原料倉把料送到出貨口，走哪條路最快？用一張 6 個點的走道圖，看懂圖、權重、鬆弛與 Dijkstra 的貪婪選擇，再用 Python 的 <code>heapq</code> 寫出同一個答案。</p>
     <a class="colab-btn" href="https://colab.research.google.com/github/archi9882/optimizer/blob/main/notebooks/dijkstra.ipynb" target="_blank" rel="noopener"><img src="https://colab.research.google.com/assets/colab-badge.svg" alt="" width="117" height="20"> 在 Colab 開啟本課 notebook</a>
-    <div class="toc"><a href="#player">① 分步動畫（10 步）</a><a href="#exercises">② 練習 3 題</a><a href="#code">③ 用程式驗證</a><a href="#showcase">④ 像專家一樣展示</a></div>
-    <div class="tier-tabs" role="tablist" aria-label="學習層級">
-      <button type="button" role="tab" data-tier="ug"><b>大學</b><small>定義、直覺、手算小例題</small></button>
-      <button type="button" role="tab" data-tier="grad"><b>研究所</b><small>理論與證明、複雜度、進階建模</small></button>
-      <button type="button" role="tab" data-tier="pro"><b>實務</b><small>真實規模、調參、ERP 串接</small></button>
+    <div class="toc"><a href="#player">① 分步動畫（10 步）</a><a href="#exercises">② 練習：大學生</a><a href="#grad-ex">碩士生</a><a href="#phd-ex">博士生</a><a href="#code">③ 用程式驗證</a><a href="#showcase">④ 像專家一樣展示</a></div>
+    <div class="tier-tabs" role="tablist" aria-label="學習層級與練習難度">
+      <button type="button" role="tab" data-tier="ug"><b>大學生</b><small>定義、直覺、手算小例題</small></button>
+      <button type="button" role="tab" data-tier="grad"><b>碩士生</b><small>理論與證明、複雜度、進階建模</small></button>
+      <button type="button" role="tab" data-tier="phd"><b>博士生</b><small>研究級方法、演算法設計與分析</small></button>
+      <button type="button" role="tab" data-tier="pro"><b>實務</b><small>APS-lite：真實規模、調參、ERP</small></button>
     </div>
   </div>
 
@@ -32,10 +33,10 @@
 
   <section class="block" id="exercises">
     <h2>練習</h2>
-    <p class="lead">答案以數字作答，系統自動檢查（對應 notebook 裡的 <code>assert</code>）。可以回到上方第 8 步的滑桿驗證你的推論。</p>
+    <p class="lead">練習分三層難度：這裡是<b>大學生</b>，<a href="#grad-ex">碩士生</a>與<a href="#phd-ex">博士生</a>在上方分頁。每題都有一本對應的 Colab notebook（答題列的「在 Colab 做這題」），內含解題程式、自動檢查與迭代動畫。答案以數字作答，系統自動檢查（對應 notebook 裡的 <code>assert</code>）。可以回到上方第 8 步的滑桿驗證你的推論。</p>
 
     <div class="card" data-ex="e1">
-      <div class="lvl">基礎</div>
+      <div class="lvl">大學生 · 基礎</div>
       <h3>C–D 走道封閉</h3>
       <p>C 與 D 之間的走道施工，暫時不能走，其他走道不變。AGV 從 S 到 T 最短要幾分鐘？</p>
       <div class="answer-row"><input type="number" step="any" placeholder="分鐘 = ?"><button>檢查</button><span class="msg"></span></div>
@@ -43,7 +44,7 @@
     </div>
 
     <div class="card" data-ex="e2">
-      <div class="lvl">應用</div>
+      <div class="lvl">大學生 · 應用</div>
       <h3>A–C 走道變慢</h3>
       <p>A–C 走道堆了棧板，通過時間從 5 分鐘變成 7 分鐘。S 到 T 的最短時間變成多少？</p>
       <div class="answer-row"><input type="number" step="any" placeholder="分鐘 = ?"><button>檢查</button><span class="msg"></span></div>
@@ -51,7 +52,7 @@
     </div>
 
     <div class="card" data-ex="e3">
-      <div class="lvl">延伸</div>
+      <div class="lvl">大學生 · 延伸</div>
       <h3>捷徑最多能多慢</h3>
       <p>B–A 這段短走道是目前最短路徑的一部分。它的通過時間最多可以是幾分鐘，S 到 T 的最短路徑仍然可以經過它（與其他路徑同分也算）？</p>
       <div class="answer-row"><input type="number" step="any" placeholder="分鐘 = ?"><button>檢查</button><span class="msg"></span></div>
@@ -154,8 +155,8 @@ portfolio/dijkstra.gif             # 這一課的成果動畫</code></pre>
 
   <div class="tier-panel" data-tier="grad" hidden>
   <section class="block" id="grad">
-    <h2>研究所層：正確性證明、複雜度與對偶</h2>
-    <p class="lead">大學層看 Dijkstra 怎麼一步步擴展。這一層證明它為什麼對、什麼時候會錯，以及它和 LP 對偶的關係。</p>
+    <h2>碩士生層：正確性證明、複雜度與對偶</h2>
+    <p class="lead">大學生層看 Dijkstra 怎麼一步步擴展。這一層證明它為什麼對、什麼時候會錯，以及它和 LP 對偶的關係。</p>
 
     <div class="card">
       <div class="lvl">背景與定義</div>
@@ -184,27 +185,85 @@ portfolio/dijkstra.gif             # 這一課的成果動畫</code></pre>
       <p>V = 6、E = 9。陣列版每輪掃 6 個節點找最小，共 6 輪，約 36 次比較；堆積版每條邊最多 push 一次，約 (6 + 9) × log₂6 ≈ 39 次。這麼小的圖差不多，但 V = 10,000、E = 40,000 的廠區路網時，V² = 10<sup>8</sup>，堆積版只要約 7 × 10<sup>5</sup>。</p>
     </div>
 
-    <h3 class="sub">練習</h3>
+    <h3 class="sub" id="grad-ex">練習</h3>
     <div class="card" data-ex="g1">
-      <div class="lvl">研究所 · 基礎</div>
+      <div class="lvl">碩士生 · 基礎</div>
       <h3>反例的真正答案</h3>
       <p>範例 1 中 Dijkstra 回報 S 到 A 是 2。真正的最短距離是多少？</p>
       <div class="answer-row"><input type="number" step="any" placeholder="距離 = ?"><button>檢查</button><span class="msg"></span></div>
       <details><summary>提示</summary>走 S→B→A。</details>
     </div>
     <div class="card" data-ex="g2">
-      <div class="lvl">研究所 · 應用</div>
+      <div class="lvl">碩士生 · 應用</div>
       <h3>有幾條邊是「緊」的</h3>
       <p>在本課的走道圖上，用 d = (S 0, A 3, B 2, C 8, D 10, T 13) 檢查 9 條走道。有幾條滿足 |d<sub>u</sub> − d<sub>v</sub>| = w（取等號）？</p>
       <div class="answer-row"><input type="number" step="any" placeholder="條數 = ?"><button>檢查</button><span class="msg"></span></div>
       <details><summary>提示</summary>逐條檢查，例如 S–A：|0 − 3| = 3 ≠ 4，不緊。這一題的答案剛好等於 V − 1，因為它們組成一棵樹。</details>
     </div>
     <div class="card" data-ex="g3">
-      <div class="lvl">研究所 · 延伸</div>
+      <div class="lvl">碩士生 · 延伸</div>
       <h3>Bellman–Ford 最多鬆弛幾次</h3>
       <p>把 9 條雙向走道看成 18 條有向弧。Bellman–Ford 最多做 V − 1 輪，每輪把所有弧都鬆弛一次。總共最多做幾次鬆弛？</p>
       <div class="answer-row"><input type="number" step="any" placeholder="次數 = ?"><button>檢查</button><span class="msg"></span></div>
       <details><summary>提示</summary>(V − 1) × 弧數。</details>
+    </div>
+  </section>
+  </div>
+
+  <div class="tier-panel" data-tier="phd" hidden>
+  <section class="block" id="phd">
+    <h2>博士生層：勢能、資源限制與前 k 短路徑</h2>
+    <p class="lead">碩士生層證明了 Dijkstra 為什麼對、遇到負權重為什麼會錯。這一層把它當成研究工具來用：用勢能把負權重「搬走」再跑 Dijkstra（Johnson），用標籤法解資源限制最短路徑（欄生成裡最常見的定價子問題），以及列出前 k 短的路徑。</p>
+
+    <div class="card">
+      <div class="lvl">背景與定義</div>
+      <h3>勢能與縮減成本、資源限制最短路徑、k 短路徑</h3>
+      <p><b>勢能與縮減成本</b>：給每個節點一個數 h(v)，把弧長改成 <code>w<sup>h</sup>(u, v) = w(u, v) + h(u) − h(v)</code>。任何一條 s 到 t 的路徑，中間的 h 會兩兩抵消，<code>w<sup>h</sup>(P) = w(P) + h(s) − h(t)</code>，所以最短路徑不變，只差一個常數。若所有 w<sup>h</sup> ≥ 0（h 是<b>可行勢能</b>，正好是最短路徑 LP 的對偶可行解），就能放心跑 Dijkstra。</p>
+      <p><b>Johnson 演算法</b>：加一個虛擬起點 q，連到每個節點、長度 0，用 Bellman–Ford 從 q 算出 h(v)。沒有負環時 h 一定是可行勢能。全點對最短路徑因此是 O(VE + V(E + V log V))，稀疏圖上比 Floyd–Warshall 的 O(V³) 快。A* 也是同一件事：一致的啟發函數就是一組可行勢能。</p>
+      <p><b>資源限制最短路徑</b>（RCSP）：每條邊多一個資源消耗 r(e)（電量、工時），要求總消耗 ≤ R。這題是 NP-hard（弱 NP-hard，可用 R 的偽多項式 DP），貪婪的 Dijkstra 不再正確。<b>標籤法</b>在每個節點保留多張標籤 (時間, 資源)，若標籤 1 的時間和資源都不比標籤 2 差，就刪掉 2（<b>支配</b>）。車輛路徑、排班問題用欄生成時，每一輪的定價子問題就是 RCSP。</p>
+      <p><b>前 k 短路徑</b>：Yen 演算法（1971）以第 1 短路徑為基礎，對每個前綴禁止一條邊再求最短，依序產生第 2、3、… 短的簡單路徑，複雜度 O(kV(E + V log V))。用途：AGV 備援路線、讓排程器在幾條候選路徑中挑最不塞的。</p>
+    </div>
+
+    <div class="card">
+      <div class="lvl">範例 1 · 迭代動畫</div>
+      <h3>Johnson：先算勢能，再跑 Dijkstra</h3>
+      <p>AGV 的弧長改成<b>耗電量</b>，A → C 是下坡，回充 2 單位，所以是 −2。所有弧都是單向的。先用 Bellman–Ford 算 h，把每條弧換成縮減成本，負數就消失了，再跑 Dijkstra，最後用 <code>d(S, T) = d<sup>h</sup>(S, T) − h(S) + h(T)</code> 換回原本的耗電量。</p>
+      <div id="dj-johnson"></div>
+    </div>
+
+    <div class="card">
+      <div class="lvl">範例 2</div>
+      <h3>電量有上限的最短時間路徑</h3>
+      <p>回到本課的走道圖（時間不變），每條走道再加上耗電量：</p>
+      <table class="data">
+        <tr><th>走道</th><td>S–A</td><td>S–B</td><td>A–B</td><td>A–C</td><td>B–C</td><td>B–D</td><td>C–D</td><td>C–T</td><td>D–T</td></tr>
+        <tr><th>時間（分）</th><td>4</td><td>2</td><td>1</td><td>5</td><td>8</td><td>10</td><td>2</td><td>6</td><td>3</td></tr>
+        <tr><th>耗電</th><td>2</td><td>3</td><td>1</td><td>6</td><td>2</td><td>1</td><td>2</td><td>3</td><td>1</td></tr>
+      </table>
+      <p>最短時間的 S–B–A–C–D–T（13 分）要耗電 13。標籤法在 T 留下三張互不支配的標籤：(13 分, 13 電)、(14 分, 11 電)、(15 分, 5 電)，這就是時間與耗電的 Pareto 前緣。電量上限 R = 10 時，只有 (15, 5) 可行，答案是 15 分鐘，走 S–B–D–T。</p>
+    </div>
+
+    <h3 class="sub" id="phd-ex">練習</h3>
+    <div class="card" data-ex="d1">
+      <div class="lvl">博士生 · 基礎</div>
+      <h3>下坡更陡之後的縮減成本</h3>
+      <p>範例 1 的 A → C 改成回充 4 單位（耗電 −4），其他弧不變。重新用 Bellman–Ford 算勢能 h 之後，弧 B → C 的縮減成本 w<sup>h</sup>(B, C) 是多少？</p>
+      <div class="answer-row"><input type="number" step="any" placeholder="w^h = ?"><button>檢查</button><span class="msg"></span></div>
+      <details><summary>提示</summary>h 從全部 0 開始。A → C 讓 h(C) 變成多少？C → T 會不會接著讓 h(T) 變小？最後代入 3 + h(B) − h(C)。</details>
+    </div>
+    <div class="card" data-ex="d2">
+      <div class="lvl">博士生 · 應用</div>
+      <h3>電量上限 12 的最短時間</h3>
+      <p>延續範例 2，電量上限改成 R = 12。S 到 T 的最短時間是幾分鐘？</p>
+      <div class="answer-row"><input type="number" step="any" placeholder="分鐘 = ?"><button>檢查</button><span class="msg"></span></div>
+      <details><summary>提示</summary>看 Pareto 前緣上的三張標籤，挑耗電 ≤ 12 裡時間最短的。notebook 會讓你自己寫出帶支配規則的標籤法，並畫出標籤在各節點逐步增加的動畫。</details>
+    </div>
+    <div class="card" data-ex="d3">
+      <div class="lvl">博士生 · 延伸</div>
+      <h3>有幾條候選路線不超過 15 分鐘</h3>
+      <p>本課的走道圖（只看時間）。用 Yen 演算法依序列出 S 到 T 的簡單路徑，長度 ≤ 15 分鐘的共有幾條？</p>
+      <div class="answer-row"><input type="number" step="any" placeholder="條數 = ?"><button>檢查</button><span class="msg"></span></div>
+      <details><summary>提示</summary>第 1 短是 13 分。notebook 裡 <code>nx.shortest_simple_paths</code> 就是 Yen 演算法，依長度遞增產生路徑，數到超過 15 就停。</details>
     </div>
   </section>
   </div>
@@ -284,6 +343,7 @@ pd.DataFrame(D, index=loc.machine, columns=loc.machine).to_sql("transfer_time", 
 <script src="../js/course.js"></script>
 <script src="../js/player.js"></script>
 <script src="../js/tiers.js"></script>
+<script src="../js/stepper.js"></script>
 <script src="../js/graph.js"></script>
 <script>
 // 廠內走道圖：S 原料倉、T 出貨口，A–D 是路口，權重是 AGV 通過時間（分鐘）。
@@ -477,13 +537,48 @@ const cards = document.querySelectorAll("[data-ex]");
 mountExercise(cards[0], "dijkstra", "e1", near(14));
 mountExercise(cards[1], "dijkstra", "e2", near(15));
 mountExercise(cards[2], "dijkstra", "e3", near(2));
-// 研究所層與實務層
+// 碩士生層、博士生層與實務層
 mountExercise(document.querySelector('[data-ex="g1"]'), "dijkstra", "g1", near(1));
 mountExercise(document.querySelector('[data-ex="g2"]'), "dijkstra", "g2", near(5));
 mountExercise(document.querySelector('[data-ex="g3"]'), "dijkstra", "g3", near(90));
 mountExercise(document.querySelector('[data-ex="p1"]'), "dijkstra", "p1", near(7));
 mountExercise(document.querySelector('[data-ex="p2"]'), "dijkstra", "p2", near(8));
 mountExercise(document.querySelector('[data-ex="p3"]'), "dijkstra", "p3", near(9));
+mountExercise(document.querySelector('[data-ex="d1"]'), "dijkstra", "d1", near(7));
+mountExercise(document.querySelector('[data-ex="d2"]'), "dijkstra", "d2", near(14));
+mountExercise(document.querySelector('[data-ex="d3"]'), "dijkstra", "d3", near(6));
+// 博士生層：Johnson 動畫。h 從 0 開始（虛擬起點 q 到每個節點長度 0），Bellman–Ford 逐弧鬆弛，再換成縮減成本跑 Dijkstra。
+const JN = [
+  { id: "S", x: 70, y: 230 }, { id: "A", x: 230, y: 110 }, { id: "B", x: 230, y: 350, below: true },
+  { id: "C", x: 410, y: 110 }, { id: "T", x: 500, y: 330, below: true },
+];
+const JE = [
+  { u: "S", v: "A", w: 4 }, { u: "S", v: "B", w: 2 }, { u: "B", v: "A", w: 1 }, { u: "A", v: "C", w: -2 },
+  { u: "B", v: "C", w: 3 }, { u: "C", v: "T", w: 2 }, { u: "B", v: "T", w: 6 },
+].map(e => ({ ...e, directed: true }));
+const johnsonFrames = (() => {
+  const fr = [], h = { S: 0, A: 0, B: 0, C: 0, T: 0 }, g = { nodes: JN, edges: JE };
+  fr.push({ g, opts: { dist: { ...h }, label: "h" }, cap: "Bellman–Ford 第 0 輪：虛擬起點 q 到每個節點長度 0，所以 h 全部從 0 開始。" });
+  for (let round = 1; round <= 2; round++) {
+    let changed = false;
+    JE.forEach((e, i) => {
+      const cand = h[e.u] + e.w, ok = cand < h[e.v];
+      if (ok) { h[e.v] = cand; changed = true; }
+      if (ok || (round === 1 && e.w < 0)) fr.push({ g, opts: { dist: { ...h }, label: "h", relax: { edge: i, ok } }, cap: `第 ${round} 輪鬆弛 ${e.u} → ${e.v}：h(${e.u}) + (${e.w}) = ${cand}${ok ? ` &lt; 原本的值，h(${e.v}) 更新為 <b>${cand}</b>` : "，沒有變小"}` });
+    });
+    if (!changed) { fr.push({ g, opts: { dist: { ...h }, label: "h" }, cap: `第 ${round} 輪沒有任何更新，Bellman–Ford 收斂：h = (S 0, A 0, B 0, C −2, T 0)。` }); break; }
+  }
+  const RE = JE.map(e => ({ ...e, w: e.w + h[e.u] - h[e.v] }));
+  const rg = { nodes: JN, edges: RE };
+  fr.push({ g: rg, opts: { label: "h", dist: { ...h } }, cap: "每條弧換成縮減成本 w + h(u) − h(v)：A → C 變 0、C → T 變 0、B → C 變 5，全部 ≥ 0，可以跑 Dijkstra 了。" });
+  const run = GR.dijkstra(JN, RE, "S");
+  run.trace.filter(t => t.type === "pop").forEach(t => fr.push({ g: rg, opts: { dist: t.dist, done: t.done, cur: t.u, tree: t.prev, label: "d" }, cap: `Dijkstra（縮減成本）確定 ${t.u}：d<sup>h</sup>(S, ${t.u}) = ${t.dist[t.u]}` }));
+  fr.push({ g: rg, opts: { dist: run.dist, done: new Set(JN.map(n => n.id)), path: GR.pathTo(run.prev, "T"), label: "d" },
+    cap: `最短路徑 S → B → A → C → T。換回原本耗電：d(S, T) = d<sup>h</sup> − h(S) + h(T) = ${run.dist.T} − 0 + 0 = <b>${run.dist.T + h.T - h.S}</b>，和直接算 2 + 1 − 2 + 2 一樣。` });
+  return fr;
+})();
+createStepper(document.getElementById("dj-johnson"), johnsonFrames, (el, f) => GR.draw(el, f.g, f.opts));
+
 </script>
 </body>
 </html>

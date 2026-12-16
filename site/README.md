@@ -14,7 +14,8 @@
 | `js/course.js` | 課程資料（新增一課：在這裡加一筆並填 `href`） |
 | `js/player.js` | 通用分步播放器：上一步、下一步、重播、時間軸、先想再看選擇題、可分享的 `#step-N` 網址 |
 | `js/lp.js` | 兩變數 LP 的幾何工具與 SVG 繪圖 |
-| `js/tiers.js` | 課程頁的「大學／研究所／實務」分頁切換，`?tier=grad`、`?tier=pro` 可直接分享某一層 |
+| `js/tiers.js` | 課程頁的「大學生／碩士生／博士生／實務」分頁切換，`?tier=grad`、`?tier=phd`、`?tier=pro` 可直接分享某一層 |
+| `js/stepper.js` | 迭代動畫元件（上一步、播放、下一步、時間軸），一頁可放多個，用在博士生層的演算法迭代 |
 | `js/graph.js` | 加權圖的 Dijkstra（含事件紀錄）與 SVG 繪圖 |
 | `lessons/dijkstra.html` | 階段 1：Dijkstra 最短路徑 |
 | `lessons/lp-vertex.html` | 完整示範課：LP 最佳頂點 |
@@ -38,11 +39,19 @@
 3. 用 Solver 驗證：程式碼、輸出、業務解讀表
 4. 像專家一樣展示：新手版與專家版對照、5 句說明、程式架構
 
-以上是**大學層**。每課另有兩個分頁，格式都是背景與定義、2–3 個範例、2–3 題自動檢查練習：
+以上是**大學生層**。每課另有三個分頁，格式都是背景與定義、2–3 個範例、3 題自動檢查練習：
 
-- **研究所層**（`data-tier="grad"`）：理論與證明、複雜度、進階建模
+- **碩士生層**（`data-tier="grad"`）：理論與證明、複雜度、進階建模
+- **博士生層**（`data-tier="phd"`）：研究級方法與演算法分析，至少一個 `createStepper` 迭代動畫
 - **實務層**（`data-tier="pro"`）：開頭用 `.aps-map` 標出這課是 APS-lite 的哪塊零件，再講真實規模、調參、ERP 串接
 
 每課開頭的 `.colab-btn` 按鈕連到 `notebooks/<課名>.ipynb`，新課要一併建立 notebook。
 
-新課照抄任一課的 `.tier-tabs` 與三個 `.tier-panel`，練習 id 用 `g1`–`g3`、`p1`–`p3`，並載入 `js/tiers.js`。
+新課照抄任一課的 `.tier-tabs` 與四個 `.tier-panel`，練習 id 用 `e1`–`e3`（大學生）、`g1`–`g3`（碩士生）、`d1`–`d3`（博士生）、`p1`–`p3`（實務），並載入 `js/tiers.js`、`js/stepper.js`。
+
+## 每題練習的 Colab
+
+`mountExercise(card, 課程 id, 練習 id, check)` 會在答題列自動加上「在 Colab 做這題」，連到 `notebooks/exercises/<課程 id>/<練習 id>.ipynb`。新增或修改練習時：
+
+1. 在 `tools/exercise_specs_<課程>.py` 寫題目、解題骨架、參考解答、動畫（答案和頁面上 `mountExercise` 的值一致）
+2. 執行 `python tools/build_exercise_notebooks.py --test`：產生 notebook，並執行每題參考解答確認答案正確

@@ -2,6 +2,7 @@
 // nodes: [{ id, x, y, name }]，edges: [{ u, v, w, directed }]
 const GR = (() => {
   const W = 560, H = 460, R = 24;
+  let uid = 0;
   const C = { ink: "#1d1d1b", muted: "#6b6a63", line: "#c9c5b3", paper: "#fffdf6", acc: "#e4572e", blue: "#2a6f97", green: "#3d8b5f" };
 
   // 教學版 Dijkstra：每輪線性掃描找暫定距離最小的未確定節點（O(V²)），並記錄每個事件給動畫用。
@@ -41,7 +42,7 @@ const GR = (() => {
   const fmt = d => (d === Infinity ? "∞" : String(Math.round(d * 100) / 100));
   const key = (a, b) => (a < b ? `${a}|${b}` : `${b}|${a}`);
 
-  // opts: { dist, done:Set, cur, relax:{edge, ok}, path:[ids], tree:prev, title }
+  // opts: { dist, label（距離標籤前綴，預設 d）, done:Set, cur, relax:{edge, ok}, path:[ids], tree:prev, title }
   function draw(scene, g, opts = {}) {
     const pos = {};
     g.nodes.forEach(n => { pos[n.id] = n; });
@@ -50,8 +51,11 @@ const GR = (() => {
     const treeSet = new Set();
     if (opts.tree) Object.entries(opts.tree).forEach(([v, u]) => { if (u != null) treeSet.add(key(u, v)); });
 
+    // 箭頭 marker 的 id 每個場景各自一組：同頁有多張圖時，隱藏分頁裡的 defs 不能被別張圖引用。
+    if (!scene.dataset.gid) scene.dataset.gid = `g${++uid}`;
+    const gid = scene.dataset.gid;
     let s = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" font-family="Noto Sans TC, PingFang TC, sans-serif">
-      <defs>${["ink", "acc", "blue", "green"].map(c => `<marker id="ar-${c}" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="${C[c]}"/></marker>`).join("")}</defs>`;
+      <defs>${["ink", "acc", "blue", "green"].map(c => `<marker id="${gid}-ar-${c}" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="${C[c]}"/></marker>`).join("")}</defs>`;
     if (opts.title) s += `<text x="${W / 2}" y="26" text-anchor="middle" font-size="15" fill="${C.muted}">${opts.title}</text>`;
 
     g.edges.forEach((e, i) => {
@@ -62,7 +66,7 @@ const GR = (() => {
       if (opts.relax && opts.relax.edge === i) { col = opts.relax.ok ? C.green : C.muted; sw = 6; mk = opts.relax.ok ? "green" : "ink"; }
       const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy), ux = dx / len, uy = dy / len;
       const x1 = a.x + ux * R, y1 = a.y + uy * R, x2 = b.x - ux * (R + (e.directed ? 3 : 0)), y2 = b.y - uy * (R + (e.directed ? 3 : 0));
-      s += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="${sw}" stroke-linecap="round" ${e.directed ? `marker-end="url(#ar-${mk})"` : ""}/>`;
+      s += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="${sw}" stroke-linecap="round" ${e.directed ? `marker-end="url(#${gid}-ar-${mk})"` : ""}/>`;
       const mx = (a.x + b.x) / 2 - uy * 14, my = (a.y + b.y) / 2 + ux * 14;
       s += `<rect x="${mx - 15}" y="${my - 12}" width="30" height="22" rx="6" fill="${C.paper}" stroke="${col === C.line ? "#e2dfd0" : col}"/>
         <text x="${mx}" y="${my + 4}" text-anchor="middle" font-size="14" font-weight="600" fill="${e.w < 0 ? C.acc : C.ink}">${e.w}</text>`;
@@ -81,7 +85,7 @@ const GR = (() => {
       if (d !== undefined) {
         const by = n.y + (n.below ? 44 : -34);
         s += `<rect x="${n.x - 26}" y="${by - 14}" width="52" height="22" rx="11" fill="${d === Infinity ? "#ecebe1" : done ? "#e6f3ea" : "#e4eef4"}"/>
-          <text x="${n.x}" y="${by + 2}" text-anchor="middle" font-size="13" font-family="ui-monospace, Menlo, monospace" fill="${C.ink}">d=${fmt(d)}</text>`;
+          <text x="${n.x}" y="${by + 2}" text-anchor="middle" font-size="13" font-family="ui-monospace, Menlo, monospace" fill="${C.ink}">${opts.label || "d"}=${fmt(d)}</text>`;
       }
     });
     scene.innerHTML = s + "</svg>";
