@@ -19,11 +19,12 @@
     <h1>Big-M 與二元變數的邏輯限制</h1>
     <p>工廠的決策常是「要不要」：要不要開機、要不要生產、誰先做。用二元變數 y 加上 Big-M，把這些「如果…就…」寫成線性限制，再看懂 M 為什麼要取最緊的上界，最後用 gurobipy 驗證。</p>
     <a class="colab-btn" href="https://colab.research.google.com/github/archi9882/optimizer/blob/main/notebooks/big-m.ipynb" target="_blank" rel="noopener"><img src="https://colab.research.google.com/assets/colab-badge.svg" alt="" width="117" height="20"> 在 Colab 開啟本課 notebook</a>
-    <div class="toc"><a href="#player">① 分步動畫（10 步）</a><a href="#exercises">② 練習 3 題</a><a href="#code">③ 用 Solver 驗證</a><a href="#showcase">④ 像專家一樣展示</a></div>
-    <div class="tier-tabs" role="tablist" aria-label="學習層級">
-      <button type="button" role="tab" data-tier="ug"><b>大學</b><small>定義、直覺、手算小例題</small></button>
-      <button type="button" role="tab" data-tier="grad"><b>研究所</b><small>理論與證明、複雜度、進階建模</small></button>
-      <button type="button" role="tab" data-tier="pro"><b>實務</b><small>真實規模、調參、ERP 串接</small></button>
+    <div class="toc"><a href="#player">① 分步動畫（10 步）</a><a href="#exercises">② 練習：大學生</a><a href="#grad-ex">碩士生</a><a href="#phd-ex">博士生</a><a href="#code">③ 用 Solver 驗證</a><a href="#showcase">④ 像專家一樣展示</a></div>
+    <div class="tier-tabs" role="tablist" aria-label="學習層級與練習難度">
+      <button type="button" role="tab" data-tier="ug"><b>大學生</b><small>定義、直覺、手算小例題</small></button>
+      <button type="button" role="tab" data-tier="grad"><b>碩士生</b><small>理論與證明、複雜度、進階建模</small></button>
+      <button type="button" role="tab" data-tier="phd"><b>博士生</b><small>研究級方法、演算法設計與分析</small></button>
+      <button type="button" role="tab" data-tier="pro"><b>實務</b><small>APS-lite：真實規模、調參、ERP</small></button>
     </div>
   </div>
 
@@ -32,10 +33,10 @@
 
   <section class="block" id="exercises">
     <h2>練習</h2>
-    <p class="lead">答案以數字作答，系統自動檢查（對應 notebook 裡的 <code>assert</code>）。可以回到上方第 4、6 步的滑桿驗證你的推論。</p>
+    <p class="lead">練習分三層難度：這裡是<b>大學生</b>，<a href="#grad-ex">碩士生</a>與<a href="#phd-ex">博士生</a>在上方分頁。每題都有一本對應的 Colab notebook（答題列的「在 Colab 做這題」），內含解題程式、自動檢查與迭代動畫。答案以數字作答，系統自動檢查（對應 notebook 裡的 <code>assert</code>）。可以回到上方第 4、6 步的滑桿驗證你的推論。</p>
 
     <div class="card" data-ex="e1">
-      <div class="lvl">基礎</div>
+      <div class="lvl">大學生 · 基礎</div>
       <h3>產品 A 與 B 最多只能生產其中一種</h3>
       <p>A 每件賺 4 千元、最多 6 件；B 每件賺 3 千元、最多 9 件。兩者共用模具，只能選一種生產：<code>x_A ≤ 6 y_A</code>、<code>x_B ≤ 9 y_B</code>、<code>y_A + y_B ≤ 1</code>。最大利潤是多少（千元）？</p>
       <div class="answer-row"><input type="number" step="any" placeholder="z = ?"><button>檢查</button><span class="msg"></span></div>
@@ -43,7 +44,7 @@
     </div>
 
     <div class="card" data-ex="e2">
-      <div class="lvl">應用</div>
+      <div class="lvl">大學生 · 應用</div>
       <h3>M 放大之後，LP 鬆弛上界變成多少</h3>
       <p>單一機台：每件賺 5 千元，開機固定成本 20 千元，產能 8 件，<code>max 5x − 20y</code>。真正的最佳利潤是 20。如果有人把限制寫成 <code>x ≤ 20y</code>（M = 20），LP 鬆弛（把 y 放寬成 0 到 1 的實數）給出的上界是多少？</p>
       <div class="answer-row"><input type="number" step="any" placeholder="上界 = ?"><button>檢查</button><span class="msg"></span></div>
@@ -51,7 +52,7 @@
     </div>
 
     <div class="card" data-ex="e3">
-      <div class="lvl">延伸</div>
+      <div class="lvl">大學生 · 延伸</div>
       <h3>固定成本多高，只開一台反而比較便宜</h3>
       <p>回到範例 1 的三台機台（需求 10 件）。每台的開機固定成本都是 f。f 至少要多少（千元），「只開 M3」的總成本才會小於或等於「開 M1 + M2」？</p>
       <div class="answer-row"><input type="number" step="any" placeholder="f = ?"><button>檢查</button><span class="msg"></span></div>
@@ -144,8 +145,8 @@ portfolio/big-m.gif                # 這一課的成果動畫：M 變大，鬆�
 
   <div class="tier-panel" data-tier="grad" hidden>
   <section class="block" id="grad">
-    <h2>研究所層：凸包、緊的建模與切割平面</h2>
-    <p class="lead">大學層知道「M 要取最緊的上界」。這一層說明為什麼：好的建模讓 LP 鬆弛接近整數解的凸包，Branch and Bound 要搜的節點就少；建模本身不夠緊時，用切割平面補。</p>
+    <h2>碩士生層：凸包、緊的建模與切割平面</h2>
+    <p class="lead">大學生層知道「M 要取最緊的上界」。這一層說明為什麼：好的建模讓 LP 鬆弛接近整數解的凸包，Branch and Bound 要搜的節點就少；建模本身不夠緊時，用切割平面補。</p>
 
     <div class="card">
       <div class="lvl">背景與定義</div>
@@ -159,7 +160,7 @@ portfolio/big-m.gif                # 這一課的成果動畫：M 變大，鬆�
     <div class="card">
       <div class="lvl">範例 1</div>
       <h3>單一機台：M = 產能時就是凸包</h3>
-      <p>可行點是 {(0, 0)} 加上線段 {(x, 1) : 0 ≤ x ≤ U}。這兩塊的凸包正好是 <code>0 ≤ x ≤ U·y, 0 ≤ y ≤ 1</code>：頂點 (0, 0)、(0, 1)、(U, 1) 都是整數 y。所以大學層第 6 步把 M 拉到 8（= 產能）時，鬆弛上界剛好等於真解 20，差距 0%。M &gt; U 時多出頂點 (U, U/M)，y 不是整數，差距就出現了。</p>
+      <p>可行點是 {(0, 0)} 加上線段 {(x, 1) : 0 ≤ x ≤ U}。這兩塊的凸包正好是 <code>0 ≤ x ≤ U·y, 0 ≤ y ≤ 1</code>：頂點 (0, 0)、(0, 1)、(U, 1) 都是整數 y。所以大學生層第 6 步把 M 拉到 8（= 產能）時，鬆弛上界剛好等於真解 20，差距 0%。M &gt; U 時多出頂點 (U, U/M)，y 不是整數，差距就出現了。</p>
     </div>
 
     <div class="card">
@@ -172,30 +173,98 @@ portfolio/big-m.gif                # 這一課的成果動畫：M 變大，鬆�
     <div class="card">
       <div class="lvl">範例 3</div>
       <h3>排序的 Big-M 天生就弱</h3>
-      <p>大學層範例 3：J1 加工 3、J2 加工 5、M = 8。LP 鬆弛取 z = 0.5，兩條限制各被放寬 4：S<sub>1</sub> = 1、S<sub>2</sub> = 0 同時滿足 ①、②。完工時間下界只有 max(1 + 3, 0 + 5) = 5，真解是 8。這個下界就只是「最長那張工單的加工時間」，對分支幾乎沒幫助。這就是排程題中規模以上改用 CP-SAT 的 <code>NoOverlap</code> 或 time-indexed 建模的理論原因。</p>
+      <p>大學生層範例 3：J1 加工 3、J2 加工 5、M = 8。LP 鬆弛取 z = 0.5，兩條限制各被放寬 4：S<sub>1</sub> = 1、S<sub>2</sub> = 0 同時滿足 ①、②。完工時間下界只有 max(1 + 3, 0 + 5) = 5，真解是 8。這個下界就只是「最長那張工單的加工時間」，對分支幾乎沒幫助。這就是排程題中規模以上改用 CP-SAT 的 <code>NoOverlap</code> 或 time-indexed 建模的理論原因。</p>
     </div>
 
-    <h3 class="sub">練習</h3>
+    <h3 class="sub" id="grad-ex">練習</h3>
     <div class="card" data-ex="g1">
-      <div class="lvl">研究所 · 基礎</div>
+      <div class="lvl">碩士生 · 基礎</div>
       <h3>範例 2 的 LP 鬆弛值</h3>
       <p>不加切割，只用 <code>x<sub>k</sub> ≤ 6y<sub>k</sub></code>，範例 2 的 LP 鬆弛最低總成本是多少？</p>
       <div class="answer-row"><input type="number" step="any" placeholder="下界 = ?"><button>檢查</button><span class="msg"></span></div>
       <details><summary>提示</summary>鬆弛時 y<sub>k</sub> = x<sub>k</sub>/6 最省，總成本 = 30 × (10/6) + 2 × 10。</details>
     </div>
     <div class="card" data-ex="g2">
-      <div class="lvl">研究所 · 應用</div>
+      <div class="lvl">碩士生 · 應用</div>
       <h3>加上切割之後</h3>
       <p>加入 <code>y<sub>1</sub> + y<sub>2</sub> ≥ 2</code> 之後，LP 鬆弛的值是多少？</p>
       <div class="answer-row"><input type="number" step="any" placeholder="下界 = ?"><button>檢查</button><span class="msg"></span></div>
       <details><summary>提示</summary>y 被逼到兩個都是 1。</details>
     </div>
     <div class="card" data-ex="g3">
-      <div class="lvl">研究所 · 延伸</div>
+      <div class="lvl">碩士生 · 延伸</div>
       <h3>排序鬆弛的下界</h3>
-      <p>J1 加工 4 小時、J2 加工 6 小時，M = 10，用大學層的兩條排序限制。LP 鬆弛（z 可以是 0 到 1 的實數）時，完工時間 C<sub>max</sub> 的最小值是多少？真解是 10。</p>
+      <p>J1 加工 4 小時、J2 加工 6 小時，M = 10，用大學生層的兩條排序限制。LP 鬆弛（z 可以是 0 到 1 的實數）時，完工時間 C<sub>max</sub> 的最小值是多少？真解是 10。</p>
       <div class="answer-row"><input type="number" step="any" placeholder="C_max = ?"><button>檢查</button><span class="msg"></span></div>
       <details><summary>提示</summary>取 z = 0.5，兩條限制各多出 5。C<sub>max</sub> 至少是 S<sub>2</sub> + 6。</details>
+    </div>
+  </section>
+  </div>
+
+  <div class="tier-panel" data-tier="phd" hidden>
+  <section class="block" id="phd">
+    <h2>博士生層：拉格朗日鬆弛、析取凸包與強建模</h2>
+    <p class="lead">碩士生層用凸包和切割平面解釋什麼叫「緊」。這一層換三個研究上常用的角度：把難纏的限制搬進目標函數（拉格朗日鬆弛），一次寫出「二選一」的凸包（Balas 的析取規劃），以及比較同一個問題的弱建模與強建模。</p>
+
+    <div class="card">
+      <div class="lvl">背景與定義</div>
+      <h3>拉格朗日對偶、Geoffrion 定理、析取凸包</h3>
+      <p><b>拉格朗日鬆弛</b>：機台啟用模型裡，把耦合所有機台的需求限制 Σx<sub>k</sub> = D 拿掉，改在目標加上懲罰 λ(D − Σx<sub>k</sub>)：</p>
+      <div class="formula">L(λ) = λD + Σ<sub>k</sub> min { f·y<sub>k</sub> + (c<sub>k</sub> − λ)x<sub>k</sub> : 0 ≤ x<sub>k</sub> ≤ cap<sub>k</sub>·y<sub>k</sub>, y<sub>k</sub> ∈ {0, 1} }</div>
+      <p>每個 λ 都給出原問題的下界，而且問題拆成每台機台各自的小題。<b>拉格朗日對偶</b> max<sub>λ</sub> L(λ) 是分段線性的凹函數，用<b>次梯度法</b>求：g = D − Σx<sub>k</sub>(λ)，λ ← λ + t<sub>k</sub>·g，步長 t<sub>k</sub> 逐漸變小。</p>
+      <p><b>Geoffrion 定理</b>（1974）：拉格朗日對偶的值，等於「子問題取凸包、被拿掉的限制保留」的 LP。若子問題的 LP 鬆弛本身就是凸包（<b>整數性質</b>），拉格朗日下界就只等於一般的 LP 鬆弛下界，不會更好。這裡 M = 產能時每台機台的子問題正是凸包（碩士生層範例 1），所以下界剛好是 LP 鬆弛的 74。想要比 LP 更好的下界，就得挑一個沒有整數性質的子問題來鬆弛。</p>
+      <p><b>析取規劃</b>（Balas，1979）：「x 屬於 P<sub>1</sub> 或 P<sub>2</sub>」的凸包，可以把變數複製成 x = x<sup>1</sup> + x<sup>2</sup>，要求 x<sup>k</sup> 落在 z<sub>k</sub>·P<sub>k</sub>（把 P<sub>k</sub> 依 z<sub>k</sub> 縮放），z<sub>1</sub> + z<sub>2</sub> = 1。這是那個析取最緊的寫法，代價是變數變多；Big-M 不用複製變數，但比較鬆。注意：每個析取各自取凸包，不等於整個問題的凸包。</p>
+    </div>
+
+    <div class="card">
+      <div class="lvl">範例 1 · 迭代動畫</div>
+      <h3>次梯度法：λ 收斂到需求的邊際成本</h3>
+      <p>大學生層範例 1，開機固定成本 f = 30。曲線是 L(λ)，點是次梯度法每一輪的 λ<sub>k</sub>。λ 太小時沒有機台划算開機（g &gt; 0，往右推）；太大時開太多台（g &lt; 0，往左拉）。λ 最後在 8 附近來回，L(8) = 74，等於 LP 鬆弛下界。λ* = 8 千元／件，就是需求限制的影子價格：多 1 件需求，成本大約多 8 千元。</p>
+      <div id="bm-lagrange"></div>
+    </div>
+
+    <div class="card">
+      <div class="lvl">範例 2</div>
+      <h3>兩張工單排序：析取凸包比 Big-M 緊多少</h3>
+      <p>大學生層範例 3：J1 加工 3、J2 加工 5，要最小化完工時間 C<sub>max</sub> ≥ S<sub>1</sub> + 3、C<sub>max</sub> ≥ S<sub>2</sub> + 5。析取寫法：令 z<sub>1</sub> = t 表示 J1 先做，複製開工時間，</p>
+      <div class="formula">S = S<sup>1</sup> + S<sup>2</sup>,　S<sup>1</sup><sub>2</sub> ≥ S<sup>1</sup><sub>1</sub> + 3t,　S<sup>2</sup><sub>1</sub> ≥ S<sup>2</sup><sub>2</sub> + 5(1 − t)</div>
+      <p>LP 鬆弛逼出 S<sub>2</sub> ≥ 3t、S<sub>1</sub> ≥ 5(1 − t)，所以 C<sub>max</sub> ≥ max(8 − 5t, 5 + 3t)，在 t = 3/8 時最小，下界 <b>6.125</b>。Big-M 寫法不管 M 取多少，下界都是 5（碩士生層範例 3），真解是 8。凸包寫法縮小了一半以上的差距，但沒有補滿，因為 C<sub>max</sub> 的限制在析取外面。</p>
+    </div>
+
+    <div class="card">
+      <div class="lvl">範例 3</div>
+      <h3>倉庫選址：弱建模與強建模</h3>
+      <p>3 個候選倉庫（固定成本 12、10、14），4 個客戶，每個客戶由一個倉庫服務，服務成本 c<sub>ij</sub>：</p>
+      <table class="data">
+        <tr><th></th><th>客戶 1</th><th>客戶 2</th><th>客戶 3</th><th>客戶 4</th></tr>
+        <tr><th>倉庫 1</th><td>2</td><td>6</td><td>9</td><td>7</td></tr>
+        <tr><th>倉庫 2</th><td>7</td><td>3</td><td>4</td><td>8</td></tr>
+        <tr><th>倉庫 3</th><td>8</td><td>7</td><td>2</td><td>3</td></tr>
+      </table>
+      <p>「沒開倉就不能服務」有兩種寫法。<b>弱</b>：每個倉庫一條 Σ<sub>j</sub> x<sub>ij</sub> ≤ 4·y<sub>i</sub>（M = 4）。<b>強</b>：每對一條 x<sub>ij</sub> ≤ y<sub>i</sub>（M = 1）。兩者的整數解完全一樣，最佳都是只開倉庫 2，總成本 32。強建模的 LP 鬆弛直接等於 32；弱建模的 LP 鬆弛會把 y 開成分數。限制條數從 3 條變 12 條，下界卻好很多：限制多不一定比較慢。</p>
+    </div>
+
+    <h3 class="sub" id="phd-ex">練習</h3>
+    <div class="card" data-ex="d1">
+      <div class="lvl">博士生 · 基礎</div>
+      <h3>固定成本 10 時的最佳乘數</h3>
+      <p>範例 1 的固定成本改成 f = 10，其他不變。拉格朗日對偶的最佳乘數 λ* 是多少（千元／件，四捨五入到小數第 2 位）？</p>
+      <div class="answer-row"><input type="number" step="any" placeholder="λ* = ?"><button>檢查</button><span class="msg"></span></div>
+      <details><summary>提示</summary>每台機台的子問題：f + (c<sub>k</sub> − λ)·cap<sub>k</sub> &lt; 0 才開機。寫出 L(λ) 的每一段斜率，斜率由正轉負的地方就是 λ*。notebook 會畫出 L(λ) 並跑次梯度法動畫。</details>
+    </div>
+    <div class="card" data-ex="d2">
+      <div class="lvl">博士生 · 應用</div>
+      <h3>析取凸包的下界</h3>
+      <p>J1 加工 4 小時、J2 加工 6 小時（碩士生層練習 3 的資料）。用範例 2 的析取凸包寫法，LP 鬆弛給出的 C<sub>max</sub> 下界是多少？（Big-M 給 6，真解是 10。）</p>
+      <div class="answer-row"><input type="number" step="any" placeholder="C_max = ?"><button>檢查</button><span class="msg"></span></div>
+      <details><summary>提示</summary>照範例 2 推：C<sub>max</sub> ≥ max(4 + 6(1 − t), 6 + 4t)，找兩條線的交點。</details>
+    </div>
+    <div class="card" data-ex="d3">
+      <div class="lvl">博士生 · 延伸</div>
+      <h3>弱建模的 LP 下界</h3>
+      <p>範例 3 的倉庫選址，用<b>弱</b>建模（Σ<sub>j</sub> x<sub>ij</sub> ≤ 4·y<sub>i</sub>）把 y 放寬成 0 到 1 的實數。LP 鬆弛的最低總成本是多少？</p>
+      <div class="answer-row"><input type="number" step="any" placeholder="下界 = ?"><button>檢查</button><span class="msg"></span></div>
+      <details><summary>提示</summary>鬆弛時每個客戶都找最便宜的倉庫服務，y<sub>i</sub> 只要開到「服務的客戶數 / 4」。notebook 用 scipy 的 HiGHS 把兩種建模都解一次，算出差距。</details>
     </div>
   </section>
   </div>
@@ -282,6 +351,7 @@ def big_m(machine):
 <script src="../js/course.js"></script>
 <script src="../js/player.js"></script>
 <script src="../js/tiers.js"></script>
+<script src="../js/stepper.js"></script>
 <script src="../js/bigm.js"></script>
 <script>
 const ACC = "#e4572e";
@@ -431,13 +501,47 @@ const cards = document.querySelectorAll("[data-ex]");
 mountExercise(cards[0], "big-m", "e1", near(27));
 mountExercise(cards[1], "big-m", "e2", near(32));
 mountExercise(cards[2], "big-m", "e3", near(26));
-// 研究所層與實務層
+// 碩士生層、博士生層與實務層
 mountExercise(document.querySelector('[data-ex="g1"]'), "big-m", "g1", near(70));
 mountExercise(document.querySelector('[data-ex="g2"]'), "big-m", "g2", near(80));
 mountExercise(document.querySelector('[data-ex="g3"]'), "big-m", "g3", near(6));
 mountExercise(document.querySelector('[data-ex="p1"]'), "big-m", "p1", near(780));
 mountExercise(document.querySelector('[data-ex="p2"]'), "big-m", "p2", near(19));
 mountExercise(document.querySelector('[data-ex="p3"]'), "big-m", "p3", near(10));
+mountExercise(document.querySelector('[data-ex="d1"]'), "big-m", "d1", v => Math.abs(v - 14 / 3) < 0.006);
+mountExercise(document.querySelector('[data-ex="d2"]'), "big-m", "d2", near(7.6));
+mountExercise(document.querySelector('[data-ex="d3"]'), "big-m", "d3", near(22.5));
+// 博士生層：拉格朗日對偶 L(λ) 與次梯度法（f = 30，需求 10）
+const LG = (() => {
+  const M = [{ cap: 6, c: 2 }, { cap: 6, c: 3 }, { cap: 10, c: 5 }], D = 10, F = 30;
+  const sub = lam => M.map(m => (F + (m.c - lam) * m.cap < 0 ? 1 : 0));
+  const L = lam => lam * D + M.reduce((s, m) => s + Math.min(0, F + (m.c - lam) * m.cap), 0);
+  const frames = [];
+  let lam = 0;
+  for (let k = 1; k <= 16; k++) {
+    const y = sub(lam), g = D - M.reduce((s, m, i) => s + m.cap * y[i], 0);
+    frames.push({ k, lam, val: L(lam), g, y, cap: `第 ${k} 輪：λ = <b>${lam.toFixed(3)}</b>，L(λ) = ${L(lam).toFixed(2)}，開機 ${y.map((v, i) => (v ? "M" + (i + 1) : "")).filter(Boolean).join(" + ") || "無"}，次梯度 g = 10 − 產量 = ${g}${g > 0 ? "（往右推）" : g < 0 ? "（往左拉）" : ""}` });
+    lam = Math.max(0, lam + (4 / k) * Math.sign(g));
+  }
+  frames.push({ k: 17, lam: 8, val: L(8), g: 0, y: sub(8), final: true, cap: "收斂到 λ* = 8，L(8) = <b>74</b>，和 LP 鬆弛下界相同（Geoffrion 定理）；真解是 80，差距要靠分支或切割補。" });
+  const W = 520, H = 360, x0 = 56, x1 = 500, y0 = 310, y1 = 30, LX = 12, LY = 80;
+  const sx = l => x0 + l / LX * (x1 - x0), sy = v => y0 - Math.max(0, v) / LY * (y0 - y1);
+  function draw(el, f, i) {
+    let s = `<svg viewBox="0 0 ${W} ${H}" font-family="system-ui, sans-serif">`;
+    for (let l = 0; l <= LX; l += 2) s += `<line x1="${sx(l)}" y1="${y1}" x2="${sx(l)}" y2="${y0}" stroke="#ebe8da"/><text x="${sx(l)}" y="${y0 + 18}" font-size="12" fill="#8a887d" text-anchor="middle">${l}</text>`;
+    for (let v = 0; v <= LY; v += 20) s += `<line x1="${x0}" y1="${sy(v)}" x2="${x1}" y2="${sy(v)}" stroke="#ebe8da"/><text x="${x0 - 8}" y="${sy(v) + 4}" font-size="12" fill="#8a887d" text-anchor="end">${v}</text>`;
+    s += `<text x="${x1}" y="${y0 + 36}" font-size="13" text-anchor="end" fill="#333">λ（千元／件）</text><text x="${x0 - 40}" y="${y1 - 10}" font-size="13" fill="#333">L(λ) 下界</text>`;
+    s += `<line x1="${x0}" y1="${sy(80)}" x2="${x1}" y2="${sy(80)}" stroke="#3d8b5f" stroke-dasharray="6 4"/><text x="${x1}" y="${sy(80) - 6}" font-size="12" fill="#3d8b5f" text-anchor="end">真解 80</text>`;
+    const pts = []; for (let l = 0; l <= LX; l += 0.05) pts.push(`${sx(l).toFixed(1)},${sy(L(l)).toFixed(1)}`);
+    s += `<polyline points="${pts.join(" ")}" fill="none" stroke="#2a6f97" stroke-width="2.5"/>`;
+    frames.slice(0, i + 1).forEach((p, j) => { s += `<circle cx="${sx(p.lam)}" cy="${sy(p.val)}" r="${j === i ? 7 : 3.5}" fill="${j === i ? "#e4572e" : "#b9b5a2"}" stroke="#fff" stroke-width="1.5"/>`; });
+    s += `<text x="${sx(f.lam) + (f.lam > 9 ? -10 : 10)}" y="${sy(f.val) + (f.val > 60 ? 28 : -12)}" font-size="13" font-weight="700" fill="#e4572e" text-anchor="${f.lam > 9 ? "end" : "start"}">λ = ${f.lam.toFixed(2)}, L = ${f.val.toFixed(1)}</text>`;
+    el.innerHTML = s + "</svg>";
+  }
+  return { frames, draw };
+})();
+createStepper(document.getElementById("bm-lagrange"), LG.frames, LG.draw, { interval: 800 });
+
 </script>
 </body>
 </html>

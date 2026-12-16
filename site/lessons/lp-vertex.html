@@ -19,11 +19,12 @@
     <h1>LP 的最佳解為什麼落在頂點</h1>
     <p>用一個兩種產品、三個工站的產品組合問題，看懂可行域、等利潤線、頂點與單形法，最後用 gurobipy 驗證同一個答案，並讀出影子價格。</p>
     <a class="colab-btn" href="https://colab.research.google.com/github/archi9882/optimizer/blob/main/notebooks/lp-vertex.ipynb" target="_blank" rel="noopener"><img src="https://colab.research.google.com/assets/colab-badge.svg" alt="" width="117" height="20"> 在 Colab 開啟本課 notebook</a>
-    <div class="toc"><a href="#player">① 分步動畫（9 步）</a><a href="#exercises">② 練習 3 題</a><a href="#code">③ 用 Solver 驗證</a><a href="#showcase">④ 像專家一樣展示</a></div>
-    <div class="tier-tabs" role="tablist" aria-label="學習層級">
-      <button type="button" role="tab" data-tier="ug"><b>大學</b><small>定義、直覺、手算小例題</small></button>
-      <button type="button" role="tab" data-tier="grad"><b>研究所</b><small>理論與證明、複雜度、進階建模</small></button>
-      <button type="button" role="tab" data-tier="pro"><b>實務</b><small>真實規模、調參、ERP 串接</small></button>
+    <div class="toc"><a href="#player">① 分步動畫（9 步）</a><a href="#exercises">② 練習：大學生</a><a href="#grad-ex">碩士生</a><a href="#phd-ex">博士生</a><a href="#code">③ 用 Solver 驗證</a><a href="#showcase">④ 像專家一樣展示</a></div>
+    <div class="tier-tabs" role="tablist" aria-label="學習層級與練習難度">
+      <button type="button" role="tab" data-tier="ug"><b>大學生</b><small>定義、直覺、手算小例題</small></button>
+      <button type="button" role="tab" data-tier="grad"><b>碩士生</b><small>理論與證明、複雜度、進階建模</small></button>
+      <button type="button" role="tab" data-tier="phd"><b>博士生</b><small>研究級方法、演算法設計與分析</small></button>
+      <button type="button" role="tab" data-tier="pro"><b>實務</b><small>APS-lite：真實規模、調參、ERP</small></button>
     </div>
   </div>
 
@@ -32,10 +33,10 @@
 
   <section class="block" id="exercises">
     <h2>練習</h2>
-    <p class="lead">答案以數字作答，系統自動檢查（對應 notebook 裡的 <code>assert</code>）。可以回到上方第 8 步的滑桿驗證你的推論。</p>
+    <p class="lead">練習分三層難度：這裡是<b>大學生</b>，<a href="#grad-ex">碩士生</a>與<a href="#phd-ex">博士生</a>在上方分頁。每題都有一本對應的 Colab notebook（答題列的「在 Colab 做這題」），內含解題程式、自動檢查與迭代動畫。答案以數字作答，系統自動檢查（對應 notebook 裡的 <code>assert</code>）。可以回到上方第 8 步的滑桿驗證你的推論。</p>
 
     <div class="card" data-ex="e1">
-      <div class="lvl">基礎</div>
+      <div class="lvl">大學生 · 基礎</div>
       <h3>A 的專用線只剩 1 小時</h3>
       <p>工站 1 維修，限制式從 <code>x ≤ 4</code> 改成 <code>x ≤ 1</code>，其他不變。新的最大利潤是多少（千元）？</p>
       <div class="answer-row"><input type="number" step="any" placeholder="z = ?"><button>檢查</button><span class="msg"></span></div>
@@ -43,7 +44,7 @@
     </div>
 
     <div class="card" data-ex="e2">
-      <div class="lvl">應用</div>
+      <div class="lvl">大學生 · 應用</div>
       <h3>烤漆線加班 1 小時值多少錢</h3>
       <p>工站 3（共用烤漆）每週產能從 18 小時加到 19 小時。不用重新求解，最大利潤會變成多少？</p>
       <div class="answer-row"><input type="number" step="any" placeholder="z = ?"><button>檢查</button><span class="msg"></span></div>
@@ -51,7 +52,7 @@
     </div>
 
     <div class="card" data-ex="e3">
-      <div class="lvl">延伸</div>
+      <div class="lvl">大學生 · 延伸</div>
       <h3>A 的利潤漲到多少，最佳解會換頂點</h3>
       <p>B 的利潤固定為 5。A 的單位利潤 c<sub>A</sub> 至少要多少，頂點 (4, 3) 才會成為最佳解（與 (2, 6) 同分也算）？</p>
       <div class="answer-row"><input type="number" step="any" placeholder="c_A = ?"><button>檢查</button><span class="msg"></span></div>
@@ -127,8 +128,8 @@ portfolio/lp-vertex.gif            # 這一課的成果動畫</code></pre>
 
   <div class="tier-panel" data-tier="grad" hidden>
   <section class="block" id="grad">
-    <h2>研究所層：為什麼一定是頂點，以及對偶</h2>
-    <p class="lead">大學層用圖看出「最佳解在頂點」。這一層把它證明出來，接上對偶理論，再談單形法的複雜度。</p>
+    <h2>碩士生層：為什麼一定是頂點，以及對偶</h2>
+    <p class="lead">大學生層用圖看出「最佳解在頂點」。這一層把它證明出來，接上對偶理論，再談單形法的複雜度。</p>
 
     <div class="card">
       <div class="lvl">背景與定義</div>
@@ -166,27 +167,82 @@ s.t. u₁ + 3u₃ ≥ 3　（A 的利潤要被工時價值蓋住）
       <p>一般化：m 條限制、n 個變數時，頂點數上界是 C(m + n, n)，隨規模指數成長。單形法沿邊只走「會變好」的頂點，所以實務上通常只走過其中一小部分。</p>
     </div>
 
-    <h3 class="sub">練習</h3>
+    <h3 class="sub" id="grad-ex">練習</h3>
     <div class="card" data-ex="g1">
-      <div class="lvl">研究所 · 基礎</div>
+      <div class="lvl">碩士生 · 基礎</div>
       <h3>B 的利潤變 6，烤漆線的影子價格不變，B 線呢？</h3>
       <p>B 的單位利潤從 5 改成 6，其他不變（最佳頂點仍是 (2, 6)）。用互補鬆弛算出工站 2（B 專用線）的影子價格 u<sub>2</sub>。</p>
       <div class="answer-row"><input type="number" step="any" placeholder="u₂ = ?"><button>檢查</button><span class="msg"></span></div>
       <details><summary>提示</summary>x &gt; 0 仍給 u<sub>3</sub> = 1。第二條對偶限制變成 2u<sub>2</sub> + 2u<sub>3</sub> = 6。</details>
     </div>
     <div class="card" data-ex="g2">
-      <div class="lvl">研究所 · 應用</div>
+      <div class="lvl">碩士生 · 應用</div>
       <h3>有幾個基本解是不可行的</h3>
       <p>延續範例 3：8 個基本解中，有幾個落在可行域外？</p>
       <div class="answer-row"><input type="number" step="any" placeholder="個數 = ?"><button>檢查</button><span class="msg"></span></div>
       <details><summary>提示</summary>逐對列出交點，例如 x = 4 與 y = 6 交在 (4, 6)，代入烤漆限制 3·4 + 2·6 = 24 &gt; 18。</details>
     </div>
     <div class="card" data-ex="g3">
-      <div class="lvl">研究所 · 延伸</div>
+      <div class="lvl">碩士生 · 延伸</div>
       <h3>弱對偶：不解模型就拿到上界</h3>
       <p>u = (3, 2.5, 0) 滿足對偶的兩條限制。它給原問題的利潤上界是多少？和真正的 36 差多少，就是這組「價格」的對偶間隙。</p>
       <div class="answer-row"><input type="number" step="any" placeholder="上界 = ?"><button>檢查</button><span class="msg"></span></div>
       <details><summary>提示</summary>上界 = bᵀu = 4u<sub>1</sub> + 12u<sub>2</sub> + 18u<sub>3</sub>。</details>
+    </div>
+  </section>
+  </div>
+
+  <div class="tier-panel" data-tier="phd" hidden>
+  <section class="block" id="phd">
+    <h2>博士生層：退化、最壞情況與內點法</h2>
+    <p class="lead">碩士生層提到「單形法最壞要指數步，內點法是多項式時間」。這一層把這句話拆開來看：退化頂點為什麼會讓單形法原地打轉，Klee–Minty 怎麼逼出 2<sup>n</sup> − 1 次樞紐，以及內點法怎麼沿著中心路徑從可行域內部走到最佳頂點。</p>
+
+    <div class="card">
+      <div class="lvl">背景與定義</div>
+      <h3>退化與循環、Klee–Minty、障礙函數與中心路徑</h3>
+      <p><b>退化</b>：兩個變數的問題裡，頂點一般由 2 條限制取等號決定。若有 3 條以上同時取等號，這個頂點叫<b>退化頂點</b>，同一個點對應好幾個<b>基底</b>。單形法在這種頂點上做樞紐（pivot）時，基底換了，點和目標值卻沒動，叫<b>退化樞紐</b>。運氣不好會一直繞回同一組基底，叫<b>循環</b>（cycling）。Bland 規則（進出基都挑編號最小的）保證不循環；實際的求解器用擾動或字典序規則。</p>
+      <p><b>Klee–Minty 立方體</b>（1972）：<code>max Σ 2<sup>n−j</sup>x<sub>j</sub></code>，限制 <code>2Σ<sub>j&lt;i</sub> 2<sup>i−j</sup>x<sub>j</sub> + x<sub>i</sub> ≤ 5<sup>i</sup></code>、x ≥ 0。可行域是一個被壓扁的 n 維立方體，用 Dantzig 規則（挑縮減成本最大的進基）會走遍全部 2<sup>n</sup> 個頂點。至今沒有人找到保證多項式步數的樞紐規則；平滑分析（Spielman–Teng，2004）說明了為什麼實務上單形法仍然很快。</p>
+      <p><b>對數障礙與中心路徑</b>：把限制 Ax ≤ b 換成懲罰項，解 <code>max cᵀx + μ Σ log s<sub>i</sub></code>，其中 s = b − Ax &gt; 0 是鬆弛量。每個 μ &gt; 0 有唯一解 x(μ)，μ 從大變小時 x(μ) 畫出的曲線叫<b>中心路徑</b>。最佳性條件給出 u<sub>i</sub> = μ / s<sub>i</sub> 是對偶可行解，而且</p>
+      <div class="formula">對偶間隙 bᵀu − cᵀx(μ) = Σ u<sub>i</sub> s<sub>i</sub> = m · μ　（m = 不等式限制的條數）</div>
+      <p>所以只要把 μ 降到 ε / m，就保證離最佳值不到 ε。路徑追蹤法每次把 μ 乘上一個固定比例、做一步牛頓法，O(√m · log(1/ε)) 步收斂，這就是內點法是多項式時間的來源。</p>
+    </div>
+
+    <div class="card">
+      <div class="lvl">範例 1</div>
+      <h3>加一條限制，讓 (2, 6) 變成退化頂點</h3>
+      <p>在本課的 LP 加上包裝線限制 <code>x + y ≤ 8</code>。它剛好通過最佳頂點 (2, 6)：2 + 6 = 8。現在 (2, 6) 有三條限制取等號（B 專用線、烤漆線、包裝線），可行域形狀沒變，但這個頂點變退化了。</p>
+      <p>加上鬆弛變數之後有 6 個變數、4 條等式，每個基底挑 4 個基本變數。在 (2, 6)，x、y 和 s<sub>1</sub>（A 線還有 2 小時空檔）一定是正的，第 4 個基本變數可以從三個「值等於 0」的鬆弛量裡任挑一個，每一種挑法都是同一個點。單形法在這幾個基底之間換來換去，目標值一直是 36。</p>
+    </div>
+
+    <div class="card">
+      <div class="lvl">範例 2 · 迭代動畫</div>
+      <h3>內點法：沿著中心路徑走到 (2, 6)</h3>
+      <p>本課的 LP 有 5 條不等式（3 條工站限制加 x ≥ 0、y ≥ 0），所以對偶間隙是 5μ。按播放：μ 每次變小，x(μ) 從可行域中間（解析中心附近）出發，沿著曲線逼近頂點 (2, 6)，但永遠不會碰到邊界。</p>
+      <div id="lp-central"></div>
+      <p style="font-size:14px;color:var(--muted)">內點法停下來時的點在內部，不是頂點。求解器的 crossover 步驟就是把它推到最近的頂點，拿到基底，才能報影子價格與敏感度範圍（實務層範例 3 的取捨）。</p>
+    </div>
+
+    <h3 class="sub" id="phd-ex">練習</h3>
+    <div class="card" data-ex="d1">
+      <div class="lvl">博士生 · 基礎</div>
+      <h3>退化頂點有幾個基底</h3>
+      <p>延續範例 1（加了 <code>x + y ≤ 8</code>）。最佳頂點 (2, 6) 對應幾個不同的可行基底？</p>
+      <div class="answer-row"><input type="number" step="any" placeholder="基底數 = ?"><button>檢查</button><span class="msg"></span></div>
+      <details><summary>提示</summary>x、y、s<sub>1</sub> 一定在基底裡。剩下一個位置從 s<sub>2</sub>、s<sub>3</sub>、s<sub>4</sub> 裡挑，再確認每種挑法的基底矩陣都可逆。notebook 會把 C(6, 4) = 15 種挑法全部列出來檢查。</details>
+    </div>
+    <div class="card" data-ex="d2">
+      <div class="lvl">博士生 · 應用</div>
+      <h3>Klee–Minty：Dantzig 規則要幾次樞紐</h3>
+      <p>n = 5 維的 Klee–Minty 問題，從原點出發，用 Dantzig 規則（縮減成本最大者進基）跑單形法，到最佳解總共做幾次樞紐？</p>
+      <div class="answer-row"><input type="number" step="any" placeholder="樞紐次數 = ?"><button>檢查</button><span class="msg"></span></div>
+      <details><summary>提示</summary>先在 notebook 裡用 n = 2、3、4 跑出 3、7、15，找規律，再用歸納法說明為什麼：n 維的路徑 = 先走完 n − 1 維的路徑，跨到另一面，再倒著走一次。</details>
+    </div>
+    <div class="card" data-ex="d3">
+      <div class="lvl">博士生 · 延伸</div>
+      <h3>μ 要降到多小才夠準</h3>
+      <p>用範例 2 的障礙法解本課的 LP。要保證 x(μ) 的利潤離最佳值不到 0.01 千元，μ 最大可以取多少？</p>
+      <div class="answer-row"><input type="number" step="any" placeholder="μ = ?"><button>檢查</button><span class="msg"></span></div>
+      <details><summary>提示</summary>最佳值 − cᵀx(μ) ≤ 對偶間隙 = m · μ。m 要把非負限制也算進去。notebook 會用牛頓法算出整條中心路徑，驗證間隙真的等於 m · μ。</details>
     </div>
   </section>
   </div>
@@ -272,6 +328,7 @@ for s, g in rout.groupby("station"):
 <script src="../js/course.js"></script>
 <script src="../js/player.js"></script>
 <script src="../js/tiers.js"></script>
+<script src="../js/stepper.js"></script>
 <script src="../js/lp.js"></script>
 <script>
 const C1 = { a: [1, 0], b: 4, color: "#3d8b5f", label: "工站 1：x ≤ 4" };
@@ -407,13 +464,29 @@ const cards = document.querySelectorAll("[data-ex]");
 mountExercise(cards[0], "lp-vertex", "e1", near(33));
 mountExercise(cards[1], "lp-vertex", "e2", near(37));
 mountExercise(cards[2], "lp-vertex", "e3", near(7.5));
-// 研究所層與實務層
+// 碩士生層、博士生層與實務層
 mountExercise(document.querySelector('[data-ex="g1"]'), "lp-vertex", "g1", near(2));
 mountExercise(document.querySelector('[data-ex="g2"]'), "lp-vertex", "g2", near(3));
 mountExercise(document.querySelector('[data-ex="g3"]'), "lp-vertex", "g3", near(42));
 mountExercise(document.querySelector('[data-ex="p1"]'), "lp-vertex", "p1", near(64.6));
 mountExercise(document.querySelector('[data-ex="p2"]'), "lp-vertex", "p2", near(24));
 mountExercise(document.querySelector('[data-ex="p3"]'), "lp-vertex", "p3", near(-1.2));
+mountExercise(document.querySelector('[data-ex="d1"]'), "lp-vertex", "d1", near(3));
+mountExercise(document.querySelector('[data-ex="d2"]'), "lp-vertex", "d2", near(31));
+mountExercise(document.querySelector('[data-ex="d3"]'), "lp-vertex", "d3", near(0.002));
+// 博士生層：中心路徑動畫（x(μ) 由 notebooks/exercises/lp-vertex/d3.ipynb 的牛頓法算出）
+const CENTRAL = [[100, 1.4466, 2.28], [40, 1.4825, 2.5184], [20, 1.5316, 2.9317], [10, 1.5939, 3.6782], [5, 1.6598, 4.5751],
+  [2, 1.7901, 5.3808], [1, 1.8854, 5.6813], [0.5, 1.9425, 5.8375], [0.2, 1.9774, 5.934], [0.1, 1.9888, 5.9668],
+  [0.05, 1.9944, 5.9834], [0.02, 1.9978, 5.9933], [0.01, 1.9989, 5.9967]];
+createStepper(document.getElementById("lp-central"), CENTRAL.map(([mu, x, y]) => ({
+  mu, p: [x, y],
+  cap: `μ = <b>${mu}</b>　x(μ) = (${x.toFixed(3)}, ${y.toFixed(3)})　利潤 ${(3 * x + 5 * y).toFixed(2)}　對偶間隙 5μ = <b>${+(5 * mu).toFixed(2)}</b>`,
+})), (el, f, i) => LPG.draw(el, {
+  cons: CONS, shade: "region", dash: true,
+  trail: CENTRAL.slice(0, i + 1).map(r => [r[1], r[2]]),
+  points: [{ p: [2, 6], label: "最佳頂點 (2, 6)", color: ACC, r: 6 }, { p: f.p, label: f.mu >= 1 ? `x(μ)，μ = ${f.mu}` : "", color: "#2a6f97", bold: true, r: 6 }],
+}), { interval: 900 });
+
 </script>
 </body>
 </html>

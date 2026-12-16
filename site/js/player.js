@@ -92,9 +92,20 @@ function createPlayer(root, lessonId, steps) {
   go(m ? +m[1] - 1 : 0);
 }
 
-// 練習題：數值答案自動檢查（對應 notebook 裡的 assert）。
+// 每題練習對應一本 Colab notebook：notebooks/exercises/<課程 id>/<練習 id>.ipynb
+const COLAB_BASE = "https://colab.research.google.com/github/archi9882/optimizer/blob/main/notebooks/exercises/";
+
+// 練習題：數值答案自動檢查（對應 notebook 裡的 assert），並在答題列加上「在 Colab 做這題」。
 function mountExercise(card, lessonId, exId, check) {
   const input = card.querySelector("input"), msg = card.querySelector(".msg");
+  card.id = card.id || `ex-${exId}`;
+  if (!card.querySelector(".ex-colab")) {
+    const a = document.createElement("a");
+    a.className = "ex-colab"; a.target = "_blank"; a.rel = "noopener";
+    a.href = `${COLAB_BASE}${lessonId}/${exId}.ipynb`;
+    a.innerHTML = `<img src="https://colab.research.google.com/assets/colab-badge.svg" alt="" width="117" height="20"> 在 Colab 做這題`;
+    card.querySelector(".answer-row").appendChild(a);
+  }
   const prev = Progress.get(lessonId).exercises[exId];
   if (prev) { input.value = prev; msg.textContent = "✓ 已答對"; msg.className = "msg ok"; }
   card.querySelector("button").onclick = () => {
