@@ -10,7 +10,7 @@ Gogogo
 | --- | --- |
 | `docs/learning-path.md` | 完整計畫：職缺技能拆解、6 階段學習路徑、作品集專案、AI 協作流程、技能對照表、展示方法 |
 | `docs/nodes/big-m-example.md` | 示範知識節點（Big-M 與二元變數），展示每個節點的格式 |
-| `notebooks/` | 每一課的 notebook（`dijkstra`、`lp-vertex`、`big-m`），與網站課程內容一致；`lesson_template.ipynb` 是新課範本 |
+| `notebooks/` | 每一課的 notebook（`dijkstra`、`lp-vertex`、`big-m`、`optimizers`），與網站課程內容一致；`lesson_template.ipynb` 是新課範本 |
 | `notebooks/exercises/` | **每一題練習一本 notebook**（大學生／碩士生／博士生／實務，每課 12 題），含解題骨架、自動檢查、參考解答與迭代動畫；索引見 `notebooks/exercises/README.md` |
 | `tools/build_exercise_notebooks.py` | 從 `tools/exercise_specs_*.py` 產生練習 notebook；`--test` 會執行每題參考解答，確認答案和網站一致 |
 | `requirements.txt` | 本機執行 notebook 需要的套件 |
@@ -26,8 +26,9 @@ Gogogo
 | 階段 1：Dijkstra 最短路徑 | [![在 Colab 開啟](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/archi9882/optimizer/blob/main/notebooks/dijkstra.ipynb) |
 | 階段 2：LP 最佳頂點 | [![在 Colab 開啟](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/archi9882/optimizer/blob/main/notebooks/lp-vertex.ipynb) |
 | 階段 2：Big-M 與二元變數 | [![在 Colab 開啟](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/archi9882/optimizer/blob/main/notebooks/big-m.ipynb) |
+| 階段 3 選修：最佳化器演進，從 GD 到 Muon | [![在 Colab 開啟](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/archi9882/optimizer/blob/main/notebooks/optimizers.ipynb) |
 
-每一題練習（三課共 36 題）各有一本 Colab notebook，索引見 [`notebooks/exercises/README.md`](notebooks/exercises/README.md)。
+每一題練習（四課共 48 題）各有一本 Colab notebook，索引見 [`notebooks/exercises/README.md`](notebooks/exercises/README.md)。
 
 **實務層與大型模型：改用本機。** 要接資料庫、跑大規模模型或調求解器參數時，本機環境比較穩定。需要 Python 3.10 以上：
 
@@ -72,7 +73,7 @@ Gurobi 授權不會放進 repo 或映像檔。pip 版的限制授權不需設定
 
 1. **第 1 到 2 週：Python 與演算法補強**。圖論、DP、貪婪、pandas、pytest。成果：Dijkstra 逐步擴展的動畫、背包問題的 DP 表格。
 2. **第 3 到 6 週：LP / MILP 建模與 Solver**。單形法直覺、對偶與影子價格、Big-M 與指示限制、gurobipy、OR-Tools、HiGHS。成果：LP 目標線平移到最佳頂點的動畫、Branch and Bound 上下界收斂曲線。
-3. **第 7 到 9 週：啟發式、Metaheuristics 與 Constraint Programming**。Greedy 與派工規則、Local Search、SA、Tabu Search、GA、CP-SAT。成果：Tabu Search 甘特圖逐步縮短的動畫、三種解法的比較表。
+3. **第 7 到 9 週：啟發式、Metaheuristics 與 Constraint Programming**。Greedy 與派工規則、Local Search、SA、Tabu Search、GA、CP-SAT。成果：Tabu Search 甘特圖逐步縮短的動畫、三種解法的比較表。選修：深度學習最佳化器演進（GD 到 Muon），接到需求預測模型。
 4. **第 10 到 12 週：模型改善、敏感度與多目標**。緊縮建模、valid inequalities、MIP start、Gurobi tuning、加權法、ε-constraint。選修：NVIDIA 開源 GPU 求解器 [cuOpt](https://github.com/NVIDIA/cuopt) 對比 Gurobi。成果：建模前後加速報告、Pareto 散點圖。
 5. **第 13 到 15 週：分解法**。Column Generation（cutting stock）、Benders Decomposition（容量限制設施選址）。成果：Column Generation 逐輪新增切割樣式的表格、Benders 上下界收斂動畫。
 6. **第 16 到 18 週：企業系統整合與收尾**。SQL（PostgreSQL）、ERP / APS / MES 分工（ISA-95 層級）、BOM、途程、工單、MRP、FastAPI、Docker、Streamlit。成果：BOM 展開表、即時重排的甘特圖與 KPI 儀表板。

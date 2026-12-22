@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>最佳化器演進：從 GD 到 Muon｜OPTIMIZER</title>
+<meta name="theme-color" content="#f5f5ed">
+<link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../index.html">OPTIMIZER</a>
+  <nav><a href="../index.html#outline">課程</a><a href="#player">動畫</a><a href="#exercises">練習</a><a href="#code">程式</a><a href="#showcase">展示</a></nav>
+</header>
+
+<main class="wrap">
+  <div class="lesson-head">
+    <div class="crumb">階段 3 · 啟發式、Metaheuristics 與 CP-SAT · 選修</div>
+    <h1>最佳化器演進：從 GD 到 Muon</h1>
+    <p>AI 模型怎麼「學會」一件事？它先亂猜，再把上百萬個數字一點一點調到犯錯最少。決定「每一步往哪走、走多遠」的方法叫<b>最佳化器</b>（optimizer）。從 1847 年到 2024 年，每一代都在回答上一代留下的問題。這一課用同一座山谷，把七代方法走一遍。</p>
+    <a class="colab-btn" href="https://colab.research.google.com/github/archi9882/optimizer/blob/main/notebooks/optimizers.ipynb" target="_blank" rel="noopener"><img src="https://colab.research.google.com/assets/colab-badge.svg" alt="" width="117" height="20"> 在 Colab 開啟本課 notebook</a>
+    <div class="toc"><a href="#player">① 分步動畫（12 步）</a><a href="#exercises">② 練習：大學生</a><a href="#grad-ex">碩士生</a><a href="#phd-ex">博士生</a><a href="#code">③ 用程式驗證</a><a href="#showcase">④ 像專家一樣展示</a></div>
+    <div class="tier-tabs" role="tablist" aria-label="學習層級與練習難度">
+      <button type="button" role="tab" data-tier="ug"><b>大學生</b><small>定義、直覺、手算小例題</small></button>
+      <button type="button" role="tab" data-tier="grad"><b>碩士生</b><small>收斂速度、偏差修正</small></button>
+      <button type="button" role="tab" data-tier="phd"><b>博士生</b><small>Adam 反例、Muon 與譜範數</small></button>
+      <button type="button" role="tab" data-tier="pro"><b>實務</b><small>APS-lite：需求預測、分組、排程</small></button>
+    </div>
+  </div>
+
+  <div class="tier-panel" data-tier="ug">
+  <div class="opt-line" id="optline" role="group" aria-label="七代最佳化器時間軸，點一代跳到那一步"></div>
+  <div class="player" id="player"></div>
+
+  <div class="card">
+    <h3>七代一張表</h3>
+    <table class="data">
+      <tr><th>方法</th><th>它解決的問題</th><th>更新公式（w 是參數，g 是梯度，η 是學習率）</th><th>留給下一代的問題</th></tr>
+      <tr><td><b>GD</b><br>1847 Cauchy</td><td>往哪裡走</td><td>w ← w − η g</td><td>山谷又窄又長時，左右震盪、前進很慢</td></tr>
+      <tr><td><b>Momentum</b><br>1964 Polyak</td><td>震盪</td><td>v ← β v + g<br>w ← w − η v</td><td>所有參數共用一個學習率</td></tr>
+      <tr><td><b>AdaGrad</b><br>2011 Duchi 等</td><td>各參數坡度差很多</td><td>G ← G + g²<br>w ← w − η g / √G</td><td>G 只增不減，步長越縮越小</td></tr>
+      <tr><td><b>RMSProp</b><br>2012 Hinton 課程</td><td>步長縮到走不動</td><td>v ← β v + (1−β) g²<br>w ← w − η g / √v</td><td>沒有慣性，剛開始的步長也不準</td></tr>
+      <tr><td><b>Adam</b><br>2014 Kingma、Ba</td><td>慣性與步長合一</td><td>m ← β₁ m + (1−β₁) g<br>v ← β₂ v + (1−β₂) g²<br>w ← w − η m̂ / √v̂</td><td>加上 L2 懲罰時，衰減的力道會被扭曲</td></tr>
+      <tr><td><b>AdamW</b><br>2017 Loshchilov、Hutter</td><td>權重衰減失靈</td><td>w ← w − η ( m̂ / √v̂ + λ w )</td><td>把矩陣當成一堆不相干的數字</td></tr>
+      <tr><td><b>Muon</b><br>2024 Jordan 等</td><td>更新集中在少數方向</td><td>V ← β V + G<br>W ← W − η · 正交化(V)</td><td>只適合矩陣參數，其他仍交給 AdamW</td></tr>
+    </table>
+    <p style="font-size:14px;color:var(--muted)">年份是首次公開的時間：Adam 與 AdamW 分別在 2015、2019 年正式發表於 ICLR；RMSProp 來自 Hinton 的線上課程投影片，沒有正式論文；Muon 最早是一篇部落格文章。√ 裡實際上都會加一個很小的 ε，避免除以 0。</p>
+  </div>
+
+  <div class="card">
+    <h3>名詞小辭典</h3>
+    <dl class="glossary">
+      <dt>參數（權重）</dt><dd>模型裡可以調的數字，寫成 w。大型模型有幾十億個。</dd>
+      <dt>損失（loss）</dt><dd>模型錯得多離譜，用一個數字表示，越小越好。圖上就是「高度」。</dd>
+      <dt>梯度（gradient）</dt><dd>站在目前位置，往哪個方向上坡最陡、有多陡。往反方向走就是下坡。</dd>
+      <dt>學習率 η</dt><dd>步伐大小的旋鈕。太大會衝過頭，太小走很久。</dd>
+      <dt>動量</dt><dd>累積過去的方向，像滾動的球帶著慣性。</dd>
+      <dt>移動平均</dt><dd>新資料占一點、舊的平均占大部分，太久以前的會慢慢被忘掉。</dd>
+      <dt>權重衰減</dt><dd>每一步都讓參數往 0 縮一點點，避免數字變得太大、模型死背答案。</dd>
+      <dt>矩陣</dt><dd>排成長方形的一格格數字。神經網路每一層的參數通常就是一個矩陣。</dd>
+      <dt>正交化</dt><dd>把矩陣「轉正」：讓它在每個方向的力道都差不多大，不偏心。</dd>
+    </dl>
+  </div>
+
+  <section class="block" id="exercises">
+    <h2>練習</h2>
+    <p class="lead">這裡是<b>大學生</b>難度，<a href="#grad-ex">碩士生</a>與<a href="#phd-ex">博士生</a>在上方分頁。填入數字、按「檢查」就知道對不對。每題都能按「在 Colab 做這題」，用程式再算一次。</p>
+
+    <div class="card" data-ex="e1">
+      <div class="lvl">大學生 · 基礎</div>
+      <h3>用 GD 走兩步</h3>
+      <p>損失是 <code>L(w) = (w − 3)²</code>，梯度是 <code>g = 2(w − 3)</code>。從 w = 0 出發，學習率 0.1。走兩步之後，w 是多少？</p>
+      <figure class="fig"><div class="fig-svg" data-fig="op-e1"></div><figcaption><b class="look">看圖</b>曲線是損失，灰點是起點 w = 0，★ 是最低點 w = 3。箭頭是第一步的方向。越靠近最低點坡越緩，所以第二步會比第一步短。</figcaption></figure>
+      <div class="answer-row"><input type="number" step="any" placeholder="w = ?"><button>檢查</button><span class="msg"></span></div>
+      <details><summary>提示</summary>第一步：g = 2 × (0 − 3) = −6，w = 0 − 0.1 × (−6) = 0.6。第二步用 w = 0.6 重算梯度。</details>
+    </div>
+
+    <div class="card" data-ex="e2">
+      <div class="lvl">大學生 · 應用</div>
+      <h3>慣性最多讓你快幾倍</h3>
+      <p>一條坡度永遠是 1 的長下坡。Momentum 用 <code>v ← 0.9v + g</code>，每步走 η × v。走很久以後，它每一步的長度會是 GD 的幾倍？</p>
+      <figure class="fig"><div class="fig-svg" data-fig="op-e2"></div><figcaption><b class="look">看圖</b>灰線是 GD，每步都走一樣長。藍線是 Momentum，一開始和 GD 一樣，後來越滾越快，但會停在某個高度（虛線「?」）不再增加。</figcaption></figure>
+      <div class="answer-row"><input type="number" step="any" placeholder="倍數 = ?"><button>檢查</button><span class="msg"></span></div>
+      <details><summary>提示</summary>速度不再變化時，v = 0.9v + 1。解出 v。</details>
+    </div>
+
+    <div class="card" data-ex="e3">
+      <div class="lvl">大學生 · 延伸</div>
+      <h3>AdaGrad 第 100 步還剩多長</h3>
+      <p>學習率 1，梯度每一步都是 2。AdaGrad 把梯度平方一路加總成 G，再走 <code>g / √G</code>。第 100 步的步長是多少？</p>
+      <figure class="fig"><div class="fig-svg" data-fig="op-e3"></div><figcaption><b class="look">看圖</b>每根柱子是一步的長度。第 1 步的 G 只有 2²，後來 G 越加越大，柱子越來越矮。虛線框「?」是第 100 步（圖上沒有照比例畫）。</figcaption></figure>
+      <div class="answer-row"><input type="number" step="any" placeholder="步長 = ?"><button>檢查</button><span class="msg"></span></div>
+      <details><summary>提示</summary>第 100 步時 G = 100 × 2² = 400，√G = 20。</details>
+    </div>
+  </section>
+
+  <section class="block" id="code">
+    <h2>用程式驗證</h2>
+    <p class="lead">七代方法的差別只在「這一步的方向 d 怎麼算」，更新都是 <code>w ← w − lr · d</code>。所以每一種都只要幾行。下面和動畫用的是同一座山谷、同一個起點，數字要對得上。</p>
+<pre><code>import numpy as np
+
+H = np.array([1.0, 20.0])                 # 左右平緩、前後很陡的山谷
+f    = lambda w: 0.5 * float(H @ w**2)
+grad = lambda w: H * w
+
+def orth(M, steps=5):                     # Newton–Schulz：把矩陣「轉正」
+    a, b, c = 3.4445, -4.7750, 2.0315
+    X = M / (np.linalg.norm(M) + 1e-12)
+    for _ in range(steps):
+        XXt = X @ X.T
+        X = a * X + b * XXt @ X + c * XXt @ XXt @ X
+    return X
+
+# s 是最佳化器自己的記憶，回傳這一步的方向 d
+def gd(s, g, w):       return g
+def momentum(s, g, w): s["v"] = 0.8 * s.get("v", 0) + g;               return s["v"]
+def adagrad(s, g, w):  s["G"] = s.get("G", 0) + g**2;                  return g / (np.sqrt(s["G"]) + 1e-8)
+def rmsprop(s, g, w):  s["v"] = 0.9 * s.get("v", 0) + 0.1 * g**2;      return g / (np.sqrt(s["v"]) + 1e-8)
+def adam(s, g, w, b1=0.9, b2=0.999):
+    s["t"] = s.get("t", 0) + 1
+    s["m"] = b1 * s.get("m", 0) + (1 - b1) * g
+    s["v"] = b2 * s.get("v", 0) + (1 - b2) * g**2
+    return (s["m"] / (1 - b1**s["t"])) / (np.sqrt(s["v"] / (1 - b2**s["t"])) + 1e-8)
+def adamw(s, g, w):    return adam(s, g, w) + 0.05 * w                 # 衰減不經過 Adam 的縮放
+def muon(s, g, w):     s["v"] = 0.9 * s.get("v", 0) + g;               return np.diag(orth(np.diag(s["v"])))
+
+LR = {gd: 0.09, momentum: 0.03, adagrad: 1.0, rmsprop: 0.25, adam: 0.4, adamw: 0.4, muon: 0.25}
+for method, lr in LR.items():
+    w, s, loss = np.array([-8.0, 1.6]), {}, []
+    for _ in range(81):
+        loss.append(f(w)); w = w - lr * method(s, grad(w), w)
+    hit = next(i for i, v in enumerate(loss) if v &lt; 0.05)
+    print(f"{method.__name__:9s} lr={lr:&lt;5} 第 {hit} 步低於 0.05   第 20 步損失 {loss[20]:.3f}   第 60 步 {loss[60]:.3f}")</code></pre>
+    <div class="out-label">輸出</div>
+<pre><code>gd        lr=0.09  第 35 步低於 0.05   第 20 步損失 0.739   第 60 步 0.000
+momentum  lr=0.03  第 31 步低於 0.05   第 20 步損失 0.272   第 60 步 0.000
+adagrad   lr=1.0   第 60 步低於 0.05   第 20 步損失 2.355   第 60 步 0.048
+rmsprop   lr=0.25  第 38 步低於 0.05   第 20 步損失 2.448   第 60 步 0.042
+adam      lr=0.4   第 55 步低於 0.05   第 20 步損失 1.909   第 60 步 0.028
+adamw     lr=0.4   第 45 步低於 0.05   第 20 步損失 1.120   第 60 步 0.025
+muon      lr=0.25  第 64 步低於 0.05   第 20 步損失 6.477   第 60 步 5.231</code></pre>
+    <div class="plain">
+      <span class="tag">怎麼解讀</span>
+      <p><b>為什麼老方法反而贏？</b>這座山谷只有兩個參數，形狀又單純，把學習率調好的 GD 和 Momentum 就很快。所以<b>不能</b>用這張表說「Muon 比較差」。</p>
+      <p>新方法的優勢要在大模型上才看得到：參數很多、坡度差很多倍、梯度有雜訊，而且沒空替每一層調學習率。</p>
+      <p>RMSProp 和 Muon 到了谷底還在跳，因為它們每步長度幾乎固定。真實訓練會讓學習率越來越小，讓它們停下來。</p>
+    </div>
+    <p>工作上直接用 PyTorch。同一題換成 <code>torch.optim</code>，前六種走 40 步後的位置和上面的 numpy 版一致。Muon 會有一點差距，因為 PyTorch 用低精度（bfloat16）做正交化來省時間。本課 notebook 有逐一比對：</p>
+<pre><code>torch.optim.SGD(params, lr=0.09)                        # GD；加 momentum=0.8 就是 Momentum
+torch.optim.Adagrad(params, lr=1.0)
+torch.optim.RMSprop(params, lr=0.25, alpha=0.9)
+torch.optim.Adam(params, lr=0.4)
+torch.optim.AdamW(params, lr=0.4, weight_decay=0.05)
+torch.optim.Muon(params, lr=0.25, momentum=0.9, nesterov=False, weight_decay=0)   # PyTorch 2.9 起，只收二維參數</code></pre>
+  </section>
+
+  <section class="block" id="showcase">
+    <h2>像專家一樣展示</h2>
+    <p class="lead">同一個實驗，兩種講法。框架是「問題、模型、結果、取捨」，並且說清楚結論在什麼範圍內成立。</p>
+    <div class="two-col compare">
+      <div class="card bad"><div class="lvl">新手版</div><p>我比較了七種 optimizer，Momentum 最快，31 步就收斂，Muon 最慢，所以 Momentum 最好。</p><p style="color:var(--muted);font-size:14px">問題：只有一個兩參數的玩具問題、一組學習率，卻下了通用的結論。</p></div>
+      <div class="card good"><div class="lvl">專家版</div><p>在兩參數、曲率差 20 倍的山谷上，調好學習率的 Momentum 用 31 步達標，GD 要 35 步。（結果）原因是慣性抵消了陡方向的震盪。（洞察）這不代表它在大模型上也最好：Adam 類的價值在於不同尺度的參數不用分開調，Muon 則是針對矩陣參數設計。（適用範圍）需求預測模型先用 AdamW 當基準，再用同樣的調參預算比較 Muon。（下一步）</p></div>
+    </div>
+
+    <div class="card">
+      <h3>你的 5 句說明（展示練習）</h3>
+      <ol>
+        <li><b>結果</b>：哪個方法在幾步內達到什麼損失？</li>
+        <li><b>問題</b>：這個模型要預測什麼、給誰用？</li>
+        <li><b>方法</b>：為什麼選這個最佳化器，它解決了哪個困難？</li>
+        <li><b>公平性</b>：每個方法是不是都用同樣的力氣調過學習率？</li>
+        <li><b>取捨</b>：記憶體、每步時間、結論的適用範圍？</li>
+      </ol>
+    </div>
+  </section>
+  </div>
+
+  <div class="tier-panel" data-tier="grad" hidden>
+  <section class="block" id="grad">
+    <h2>碩士生層：為什麼會慢，慣性又快多少</h2>
+    <p class="lead">大學生層看到 GD 在窄谷裡震盪。這一層算出它到底多慢、Momentum 快多少，以及 Adam 為什麼一定要做偏差修正。</p>
+
+    <div class="plain">
+      <span class="tag">白話先講</span>
+      <p><b>為什麼慢？</b>學習率只有一個，卻要照顧兩個方向。陡的方向說「小步一點，不然我會飛出去」，平的方向說「大步一點，不然走不到」。最後只能聽陡的，平的方向就走得很慢。</p>
+      <p><b>兩個方向差越多，就越慢。</b>最陡和最平的比值叫<b>條件數</b> κ。κ = 1 是圓碗，一步到底；κ = 20 是窄谷。</p>
+      <p><b>慣性的好處</b>：GD 需要的步數大約和 κ 成正比，加上慣性只和 √κ 成正比。κ = 10,000 時，就是 10,000 和 100 的差別。</p>
+    </div>
+
+    <div class="card">
+      <div class="lvl">再嚴謹 · 背景與定義</div>
+      <h3>二次函數上的收斂速度</h3>
+      <p>在最低點附近，平滑的損失都像<b>二次函數</b> <code>L(w) = ½ wᵀHw</code>。H 是<b>海森矩陣</b>（記錄各方向的彎曲程度），它的特徵值 λ 就是各方向的<b>曲率</b>，介於最小的 μ 和最大的 L 之間，κ = L / μ。</p>
+      <p>GD 在每個特徵方向上各走各的，誤差每步乘上一個固定的倍率：</p>
+      <div class="formula">GD：每步倍率 = 1 − ηλ　⇒　收斂條件 η &lt; 2 / L
+最好的 η = 2 / (μ + L)，倍率 (κ − 1) / (κ + 1)
+重球法（調到最好）：倍率 (√κ − 1) / (√κ + 1)</div>
+      <p>重球法達到這個速度的參數是 <code>η = 4 / (√L + √μ)²</code>、<code>β = ((√κ − 1) / (√κ + 1))²</code>。這是走很多步之後的漸近倍率；一般的（非二次）凸函數上，重球法不保證這個加速，Nesterov 的版本才有保證。</p>
+      <p><b>自適應方法</b>（AdaGrad 之後）等於替每個座標除以自己的尺度，也就是<b>對角預條件</b>。如果 H 接近對角矩陣（陡的方向剛好對齊座標軸），效果很好；如果山谷是斜的，就幫助有限。</p>
+      <p><b>L2 懲罰與權重衰減</b>：在 GD 上兩者相同（λ 換算後）。在 Adam 上，L2 的梯度 λw 也會被除以 √v̂，梯度大的參數幾乎不衰減，所以不再相同。AdamW 把 λw 移到縮放之外。</p>
+    </div>
+
+    <div class="card">
+      <div class="lvl">範例 1</div>
+      <h3>山谷的最佳學習率</h3>
+      <p>本課的山谷 μ = 1、L = 20。平的方向倍率是 |1 − η|，陡的方向是 |1 − 20η|。整體速度由<b>比較慢的那個</b>決定，兩條線交叉的地方最好：</p>
+      <div class="formula">1 − η = 20η − 1　⇒　η = 2 / 21 ≈ 0.095
+倍率 = 19 / 21 ≈ 0.905</div>
+      <p>誤差縮到千分之一要 ln(1000) / −ln(0.905) ≈ 69 步。動畫裡用的 0.09 很接近最佳值，再大到 0.1 就會永遠震盪。</p>
+      <figure class="fig"><div class="fig-svg" data-fig="op-g-rate"></div><figcaption><b class="look">看圖</b>藍線是平的方向，橘線是陡的方向，粗黑線是兩者取大（真正的速度）。黑線最低點就是最佳學習率；橘線超過紅色虛線（倍率 1）就會發散。</figcaption></figure>
+    </div>
+
+    <div class="card">
+      <div class="lvl">範例 2</div>
+      <h3>加上慣性，69 步變成約 16 步</h3>
+      <p>同一座山谷，√20 ≈ 4.472。重球法的倍率是 (4.472 − 1) / (4.472 + 1) ≈ 0.634。照這個倍率，縮到千分之一約需 ln(1000) / −ln(0.634) ≈ 16 步。</p>
+      <p>κ 越大差距越大。κ = 10,000 時，GD 約需 34,500 步，重球法約 345 步。</p>
+      <figure class="fig"><div class="fig-svg" data-fig="op-g-kappa"></div><figcaption><b class="look">看圖</b>橫軸是條件數 κ（越右山谷越窄），縱軸是縮到千分之一要幾步，兩軸每一格都是 10 倍。灰線（GD）的斜度是藍線（重球法）的兩倍，這就是 κ 和 √κ 的差別。</figcaption></figure>
+    </div>
+
+    <div class="card">
+      <div class="lvl">範例 3</div>
+      <h3>Adam 的偏差修正從哪裡來</h3>
+      <p>移動平均從 0 開始，所以前幾步會偏小。假設梯度固定是 g，走 t 步後：</p>
+      <div class="formula">m_t = (1 − β₁ᵗ) g　　v_t = (1 − β₂ᵗ) g²</div>
+      <p>例如 β₁ = 0.9 時，第 1 步的 m 只有 0.1g，第 10 步是 0.65g。除以 (1 − β₁ᵗ) 就剛好還原成 g，這就是 <code>m̂</code>；v̂ 同理。</p>
+      <p>梯度會變動時，修正後的 m̂ 仍然是「權重總和為 1」的加權平均。</p>
+      <figure class="fig"><div class="fig-svg" data-fig="op-g-bias"></div><figcaption><b class="look">看圖</b>真正的梯度一直是 1（虛線）。實線是沒修正的移動平均：橘線 β = 0.9 大約 30 步追上，紫線 β = 0.999 在 100 步時還不到 0.1。修正後兩條都會直接等於虛線。</figcaption></figure>
+    </div>
+
+    <div class="memo">
+      <span class="tag">記住這幾句</span>
+      <ol>
+        <li>GD 要收斂，學習率必須小於 2 / L，由最陡的方向決定。</li>
+        <li>GD 的步數和 κ 成正比，加上慣性變成 √κ。</li>
+        <li>移動平均從 0 起跳會偏小，除以 (1 − βᵗ) 就修正回來。</li>
+        <li>L2 懲罰在 GD 上等於權重衰減，在 Adam 上不等於。</li>
+      </ol>
+    </div>
+
+    <h3 class="sub" id="grad-ex">練習</h3>
+    <div class="card" data-ex="g1">
+      <div class="lvl">碩士生 · 基礎</div>
+      <h3>山谷更窄，學習率上限是多少</h3>
+      <p>平的方向曲率 1，陡的方向從 20 變成 40。GD 的學習率要小於多少才會收斂？</p>
+      <figure class="fig"><div class="fig-svg" data-fig="op-g1"></div><figcaption><b class="look">看圖</b>橘線是陡的方向的倍率 |1 − 40η|。它碰到紅色虛線（倍率 1）的地方，就是學習率的上限「?」。</figcaption></figure>
+      <div class="answer-row"><input type="number" step="any" placeholder="η 上限 = ?"><button>檢查</button><span class="msg"></span></div>
+      <details><summary>提示</summary>1 − 40η 要大於 −1。</details>
+    </div>
+    <div class="card" data-ex="g2">
+      <div class="lvl">碩士生 · 應用</div>
+      <h3>重球法每步縮成幾倍</h3>
+      <p>條件數 κ = 9。GD 調到最好，每步倍率是 8/10 = 0.8。重球法調到最好，漸近倍率是多少？</p>
+      <figure class="fig"><div class="fig-svg" data-fig="op-g2"></div><figcaption><b class="look">看圖</b>灰柱是 GD 每一步剩下的誤差，每步乘 0.8。藍色虛線框是重球法，第一根一樣高，後面每根是前一根的「?」倍。</figcaption></figure>
+      <div class="answer-row"><input type="number" step="any" placeholder="倍率 = ?"><button>檢查</button><span class="msg"></span></div>
+      <details><summary>提示</summary>把 √κ = 3 代入 (√κ − 1) / (√κ + 1)。</details>
+    </div>
+    <div class="card" data-ex="g3">
+      <div class="lvl">碩士生 · 延伸</div>
+      <h3>忘了做偏差修正，第一步會怎樣</h3>
+      <p>Adam 用 β₁ = 0.9、β₂ = 0.999（忽略 ε）。如果直接用 m / √v、不做修正，第一步的長度會是有修正時的幾倍？（取到小數點後兩位）</p>
+      <figure class="fig"><div class="fig-svg" data-fig="op-g3"></div><figcaption><b class="look">看圖</b>第一步的 m 和 v 都太小：m 只剩 0.1g，v 只剩 0.001g²。v 要先開根號才放到分母，所以分子和分母縮小的程度不一樣。</figcaption></figure>
+      <div class="answer-row"><input type="number" step="any" placeholder="倍數 = ?"><button>檢查</button><span class="msg"></span></div>
+      <details><summary>提示</summary>有修正時第一步剛好是 g / |g| = 1 倍學習率。沒修正時是 0.1 / √0.001。</details>
+    </div>
+  </section>
+  </div>
+
+  <div class="tier-panel" data-tier="phd" hidden>
+  <section class="block" id="phd">
+    <h2>博士生層：Adam 會走錯方向，Muon 換了一把尺</h2>
+    <p class="lead">先看一個只有一個參數的例子，Adam 會穩穩走到最差的地方。再看 Muon 的核心：用 Newton–Schulz 迭代把矩陣正交化，以及它為什麼是「譜範數下的最陡下降」。</p>
+
+    <div class="plain">
+      <span class="tag">白話先講</span>
+      <p><b>Adam 為什麼會走錯？</b>想像三個人投票決定往左或往右。一個人大喊「往左 3 步！」，兩個人小聲說「往右 1 步」。照理應該往左。但 Adam 會把聲音大的人「調小聲」，結果變成大家差不多大聲，2 比 1，往右走。</p>
+      <p><b>Muon 換了什麼？</b>「一步走多遠」要先決定用哪把尺量。GD 用普通直尺；Adam 類大致是看「變動最大的那個數字」；Muon 看的是「這個矩陣最多能把東西拉長幾倍」。尺不同，最陡的方向就不同。</p>
+      <p><b>正交化怎麼算？</b>不必真的拆解矩陣，只要重複做幾次乘法，長的方向和短的方向就會自動變得差不多長。</p>
+    </div>
+
+    <div class="card">
+      <div class="lvl">再嚴謹 · 背景與定義</div>
+      <h3>遺憾、範數與最陡下降、Newton–Schulz</h3>
+      <p><b>遺憾</b>（regret）：線上學習裡，累積損失減去「事後看最好的固定選擇」的損失。平均遺憾趨近 0 才算學會。AdaGrad 在凸問題上有 O(√T) 的遺憾上界；Reddi 等人（2018）證明 Adam 原本的收斂證明有漏洞，並給出平均遺憾不趨近 0 的反例。他們的修法 <b>AMSGrad</b> 讓分母只增不減：<code>v̂ ← max(v̂, v)</code>。</p>
+      <p><b>最陡下降取決於範數</b>（範數就是量大小的尺）。固定步長上限，找讓損失下降最多的方向：</p>
+      <div class="formula">max ⟨G, D⟩，限制 ‖D‖ ≤ 1
+Frobenius 範數 → D = G / ‖G‖_F　（正規化的 GD）
+最大元素範數 → D = sign(G)　（Adam 關掉移動平均時就是它）
+譜範數 → D = U Vᵀ，其中 G = U S Vᵀ　（Muon）</div>
+      <p>最大值就是對應的<b>對偶範數</b>。譜範數（最大奇異值）的對偶是<b>核範數</b>（所有奇異值的和）。</p>
+      <p><b>Newton–Schulz 迭代</b>：奇數次多項式 <code>X ← aX + b(XXᵀ)X + c(XXᵀ)²X</code> 只改變奇異值，不動 U 和 V，每個奇異值各自跑 <code>σ → aσ + bσ³ + cσ⁵</code>。Muon 用 a = 3.4445、b = −4.7750、c = 2.0315，跑 5 次。這組係數刻意讓小的奇異值快速長大（一開始每次約 3.44 倍），代價是最後只落在 1 附近，不會精確等於 1。</p>
+    </div>
+
+    <div class="card">
+      <div class="lvl">範例 1</div>
+      <h3>Adam 穩穩走到最差的點</h3>
+      <p>x 限制在 [−1, 1]。每 3 輪一個循環，損失依序是 <code>3x</code>、<code>−x</code>、<code>−x</code>。加起來是 x，所以最好的選擇是 x = −1。</p>
+      <p>取 β₁ = 0、β₂ = 1 / (1 + 3²) = 0.1，學習率 0.1 / √t。那個大梯度 3 會同時撐大分母，走出去的步長被壓小；後面兩個小梯度一起把 x 推回 +1。結果 x 停在 +1 附近，是最差的點。</p>
+      <p>每個循環的遺憾趨近 1 − (−1) = 2，所以平均遺憾趨近 2 / 3，不會變 0。</p>
+      <figure class="fig"><div class="fig-svg" data-fig="op-d-reddi"></div><figcaption><b class="look">看圖</b>縱軸是 x，綠色虛線 x = −1 是最佳選擇。兩個方法都從 0 出發：橘線 Adam 一路走到 +1，綠線 AMSGrad 往 −1 前進。</figcaption></figure>
+    </div>
+
+    <div class="card">
+      <div class="lvl">範例 2 · 迭代動畫</div>
+      <h3>Newton–Schulz：把橢圓變成圓</h3>
+      <p>矩陣會把一個圓變成橢圓，長軸和短軸的長度就是兩個<b>奇異值</b>。這裡的更新量一個方向是另一個的 6.7 倍。按播放，看五次迭代怎麼把它拉成接近圓形。</p>
+      <div id="op-ns"></div>
+      <p style="font-size:14px;color:var(--muted)">十字的方向始終沒變，變的只有長度。這就是「奇數多項式只動奇異值」的意思。</p>
+    </div>
+
+    <div class="card">
+      <div class="lvl">範例 3</div>
+      <h3>同一個梯度，三把尺，三個方向</h3>
+      <p>設 <code>G = diag(3, 1)</code>。Frobenius 尺走 G / √10 = diag(0.95, 0.32)，梯度大的多走。譜範數尺走 diag(1, 1)，兩個方向一樣多。最大元素尺走 sign(G)，在對角矩陣上，非零的位置和譜範數一樣。</p>
+      <p>矩陣不是對角時，後兩者就分開了：sign 看每一格的正負，會隨座標軸旋轉而改變；UVᵀ 不受旋轉影響。</p>
+      <figure class="fig"><div class="fig-svg" data-fig="op-d-norm"></div><figcaption><b class="look">看圖</b>淡色區域是「允許走到的地方」：左邊是圓，右邊是正方形。灰色箭頭是梯度方向，彩色箭頭是在區域內、沿梯度能走最遠的點。換了形狀，最好的點就從圓周跑到方形的角。</figcaption></figure>
+    </div>
+
+    <div class="memo">
+      <span class="tag">記住這幾句</span>
+      <ol>
+        <li>Adam 會把罕見但重要的大梯度調小聲，所以可能收斂到錯的地方；AMSGrad 讓分母只增不減。</li>
+        <li>「最陡」取決於用哪把尺：GD 用 Frobenius，sign 類用最大元素，Muon 用譜範數。</li>
+        <li>Newton–Schulz 只做矩陣乘法，只改奇異值，不改方向。</li>
+        <li>Muon 的係數追求快，奇異值落在 1 附近就夠用。</li>
+      </ol>
+    </div>
+
+    <h3 class="sub" id="phd-ex">練習</h3>
+    <div class="card" data-ex="d1">
+      <div class="lvl">博士生 · 基礎</div>
+      <h3>大梯度變成 5，平均遺憾是多少</h3>
+      <p>延續範例 1，但損失改成 <code>5x</code>、<code>−x</code>、<code>−x</code> 循環，β₂ = 1 / (1 + 5²)，學習率 α / √t。Adam 仍然收斂到 x = +1。平均每一輪的遺憾趨近多少？</p>
+      <figure class="fig"><div class="fig-svg" data-fig="op-d1"></div><figcaption><b class="look">看圖</b>三根柱子是一個循環裡的三個梯度：一個往左的大梯度，兩個往右的小梯度。把三個加起來，就知道一個循環的總損失是幾倍的 x。</figcaption></figure>
+      <div class="answer-row"><input type="number" step="any" placeholder="平均遺憾 = ?"><button>檢查</button><span class="msg"></span></div>
+      <details><summary>提示</summary>一個循環的總損失是 (5 − 2)x。比較 x = +1 和 x = −1 的差，再除以 3 輪。</details>
+    </div>
+    <div class="card" data-ex="d2">
+      <div class="lvl">博士生 · 應用</div>
+      <h3>很小的奇異值，五次之後變多大</h3>
+      <p>某個奇異值一開始只有 σ = 0.01。套用 Muon 的多項式 <code>σ → 3.4445σ − 4.7750σ³ + 2.0315σ⁵</code> 五次，會變成多少？（取到小數點後兩位）</p>
+      <figure class="fig"><div class="fig-svg" data-fig="op-d2"></div><figcaption><b class="look">看圖</b>桃紅線是一次迭代的對應關係，灰色斜線是「不變」。它在斜線上方就會變大，在下方就會變小。小的 σ 每次大約乘 3.44；過了交叉點後會來回跳，不會停在剛好 1。</figcaption></figure>
+      <div class="answer-row"><input type="number" step="any" placeholder="σ = ?"><button>檢查</button><span class="msg"></span></div>
+      <details><summary>提示</summary>用計算機或 Colab 跑五次。前三次大約是 0.034、0.118、0.400，第四次會超過 1。</details>
+    </div>
+    <div class="card" data-ex="d3">
+      <div class="lvl">博士生 · 延伸</div>
+      <h3>譜範數這把尺，最多能下降多少</h3>
+      <p>梯度 <code>G = [[3, 0], [4, 5]]</code>。在 ‖D‖<sub>譜</sub> ≤ 1 的限制下，⟨G, D⟩ 的最大值是多少？（取到小數點後兩位）</p>
+      <figure class="fig"><div class="fig-svg" data-fig="op-d3"></div><figcaption><b class="look">看圖</b>這個矩陣把虛線圓變成橢圓。橢圓的長半軸和短半軸就是兩個奇異值 σ₁、σ₂，答案是兩者相加。</figcaption></figure>
+      <div class="answer-row"><input type="number" step="any" placeholder="最大值 = ?"><button>檢查</button><span class="msg"></span></div>
+      <details><summary>提示</summary>最大值是核範數 σ₁ + σ₂。不必真的分解：(σ₁ + σ₂)² = (所有元素的平方和) + 2|行列式|。</details>
+    </div>
+  </section>
+  </div>
+
+  <div class="tier-panel" data-tier="pro" hidden>
+  <section class="block" id="pro">
+    <h2>實務層：替需求預測模型選最佳化器</h2>
+    <p class="lead">排程系統要先知道「下週會有多少訂單」。這一層講清楚最佳化器和 solver 的分工，再談參數分組、學習率排程，以及看損失曲線抓問題。</p>
+
+    <div class="plain">
+      <span class="tag">白話先講</span>
+      <p><b>最佳化器和 solver 是兩種工具。</b>最佳化器像蒙著眼下山：不保證最低，也不懂「產能不能超過 18 小時」這種硬規定，但能處理上百萬個參數。Solver（Gurobi、CP-SAT）像拿著完整地圖：規則一條都不違反，還能證明答案最好。</p>
+      <p>APS-lite 兩個都用：最佳化器訓練預測模型，猜出需求；solver 拿需求去排程。</p>
+    </div>
+
+    <div class="card">
+      <div class="lvl">APS-lite 零件</div>
+      <div class="aps-map"><span>ERP 歷史訂單</span><i>→</i><span class="on">需求預測模型</span><i>→</i><span>MILP / CP-SAT 排程</span><i>→</i><span>甘特圖與 KPI</span></div>
+      <p>這一課是模組 A 主生產計畫的<b>上游</b>：用歷史訂單訓練預測模型，輸出每週需求量，再變成 MILP 的限制式右邊的數字。</p>
+    </div>
+
+    <div class="card">
+      <div class="lvl">背景與定義</div>
+      <h3>起手式：先用 AdamW，再談其他</h3>
+      <p><b>小批次</b>：資料太多，每步只抽一小批算梯度，所以梯度帶有雜訊。這就是 SGD 的 S（stochastic，隨機）。</p>
+      <p><b>學習率排程</b>：一開始慢慢加大（<b>warmup</b>，暖身），之後慢慢降到 0（常用 <b>cosine</b> 曲線），讓最後能停穩。</p>
+      <p><b>參數分組</b>：偏差項（bias）與正規化層通常不做權重衰減；Muon 只給隱藏層的二維權重，其他參數用 AdamW。</p>
+      <p><b>別忘了基準線</b>：料號少、歷史短時，移動平均或梯度提升樹常常就夠好。先有基準線，再決定要不要用神經網路。</p>
+    </div>
+
+    <div class="card">
+      <div class="lvl">範例 1</div>
+      <h3>這個問題該用最佳化器還是 solver</h3>
+      <table class="data">
+        <tr><th>問題</th><th>工具</th><th>原因</th></tr>
+        <tr><td>用 3 年訂單預測下週需求</td><td>AdamW</td><td>參數多、沒有硬性限制，夠準就好</td></tr>
+        <tr><td>每條線每週做幾件</td><td>MILP solver</td><td>產能不能超過，還要影子價格</td></tr>
+        <tr><td>300 張工單排到 12 台機台</td><td>CP-SAT 或 Tabu</td><td>決策是「誰先誰後」，沒有斜坡可以走</td></tr>
+      </table>
+      <figure class="fig"><div class="fig-svg" data-fig="op-p-flow"></div><figcaption><b class="look">看圖</b>紫色是最佳化器的工作，橘色是 solver 的工作。中間交接的是「需求預測」這張表：預測錯了，後面排得再好也沒用。</figcaption></figure>
+    </div>
+
+    <div class="card">
+      <div class="lvl">範例 2</div>
+      <h3>Muon 與 AdamW 分工</h3>
+      <p>預測模型的隱藏層權重是矩陣，交給 Muon；輸入層、輸出層、偏差項交給 AdamW。</p>
+<pre><code>hidden, decay, no_decay = [], [], []
+for name, p in model.named_parameters():
+    if p.ndim &lt; 2:                        no_decay.append(p)   # 偏差項、正規化層
+    elif name.startswith("hidden"):       hidden.append(p)     # 隱藏層的二維權重
+    else:                                 decay.append(p)      # 輸入層、輸出層
+
+opts = [torch.optim.Muon(hidden, lr=1e-3, weight_decay=0.1),
+        torch.optim.AdamW([{"params": decay, "weight_decay": 0.01},
+                           {"params": no_decay, "weight_decay": 0.0}], lr=1e-3)]</code></pre>
+      <p>兩個最佳化器都要呼叫 <code>zero_grad()</code> 和 <code>step()</code>，存檔時兩個 <code>state_dict()</code> 都要存。上面的學習率只是起點，要在自己的資料上調。</p>
+      <figure class="fig"><div class="fig-svg" data-fig="op-p-group"></div><figcaption><b class="look">看圖</b>桃紅色的隱藏層權重是一個大矩陣，交給 Muon。紫色的輸入層、輸出層和偏差項交給 AdamW。</figcaption></figure>
+    </div>
+
+    <div class="card">
+      <div class="lvl">範例 3</div>
+      <h3>看損失曲線抓問題</h3>
+      <table class="data">
+        <tr><th>症狀</th><th>可能原因</th><th>先試什麼</th></tr>
+        <tr><td>損失衝高或變成 NaN</td><td>學習率太大</td><td>除以 3 到 10，加上 warmup</td></tr>
+        <tr><td>下降很慢，像一條斜線</td><td>學習率太小</td><td>乘 3，再觀察</td></tr>
+        <tr><td>降到一半就上下跳</td><td>後期步伐沒有變小</td><td>加上 cosine 排程</td></tr>
+        <tr><td>訓練好、驗證差</td><td>死背資料（過擬合）</td><td>加大權重衰減、提早停止、增加資料</td></tr>
+      </table>
+      <figure class="fig"><div class="fig-svg" data-fig="op-p-lr"></div><figcaption><b class="look">看圖</b>同一座山谷、同樣是 GD，只差在學習率。藍線太小，降得慢；綠線剛好；紅線太大，越走越高。</figcaption></figure>
+    </div>
+
+    <div class="memo">
+      <span class="tag">記住這幾句</span>
+      <ol>
+        <li>有硬性限制或要證明最佳，用 solver；從資料學參數，用最佳化器。</li>
+        <li>起手式：AdamW + warmup + cosine，先贏過簡單的基準線再說。</li>
+        <li>Muon 只給隱藏層矩陣，其他參數仍用 AdamW。</li>
+        <li>訓練出問題，第一個檢查學習率。</li>
+      </ol>
+    </div>
+
+    <h3 class="sub">練習</h3>
+    <div class="card" data-ex="p1">
+      <div class="lvl">實務 · 基礎</div>
+      <h3>AdamW 要多占多少記憶體</h3>
+      <p>預測模型有 100 萬個參數，每個數字用 4 bytes（float32）。AdamW 要替每個參數多記 m 和 v 兩個數字。這些額外的記憶要占多少 MB？（1 MB = 100 萬 bytes）</p>
+      <figure class="fig"><div class="fig-svg" data-fig="op-p1"></div><figcaption><b class="look">看圖</b>灰色是模型參數本身，占 4 MB。右邊兩個虛線框是 AdamW 額外要記的 m 和 v，題目問的是這兩塊的總和。</figcaption></figure>
+      <div class="answer-row"><input type="number" step="any" placeholder="MB = ?"><button>檢查</button><span class="msg"></span></div>
+      <details><summary>提示</summary>m 和 v 的大小都和參數一樣。</details>
+    </div>
+    <div class="card" data-ex="p2">
+      <div class="lvl">實務 · 應用</div>
+      <h3>有幾個參數要留給 AdamW</h3>
+      <p>預測模型：輸入 24 個特徵 → 256 → 256 → 輸出 1 個數字，三層都有偏差項。中間 256 × 256 的權重交給 Muon，其餘全部交給 AdamW。AdamW 負責幾個參數？</p>
+      <figure class="fig"><div class="fig-svg" data-fig="op-p2"></div><figcaption><b class="look">看圖</b>每個方塊是一組參數，標出它的形狀。桃紅色那塊交給 Muon，把所有紫色方塊的個數加起來就是答案。</figcaption></figure>
+      <div class="answer-row"><input type="number" step="any" placeholder="個數 = ?"><button>檢查</button><span class="msg"></span></div>
+      <details><summary>提示</summary>輸入層權重 24 × 256，偏差 256；隱藏層偏差 256；輸出層權重 256 × 1，偏差 1。</details>
+    </div>
+    <div class="card" data-ex="p3">
+      <div class="lvl">實務 · 延伸</div>
+      <h3>第 700 步的學習率</h3>
+      <p>總共訓練 1,000 步。前 100 步 warmup，從 0 直線升到最高點 0.001；之後用 cosine 降到 0：<code>η = 0.001 × ½ (1 + cos(π × 進度))</code>，進度從第 100 步的 0 走到第 1,000 步的 1。第 700 步的學習率是<b>千分之幾</b>？（例如 0.0005 就填 0.5）</p>
+      <figure class="fig"><div class="fig-svg" data-fig="op-p3"></div><figcaption><b class="look">看圖</b>藍線先爬升（暖身），再沿著餘弦曲線慢慢降到 0。虛線標出第 700 步，讀出它對應的高度「?」。</figcaption></figure>
+      <div class="answer-row"><input type="number" step="any" placeholder="千分之 ?"><button>檢查</button><span class="msg"></span></div>
+      <details><summary>提示</summary>進度 = (700 − 100) / 900 = 2/3，cos(120°) = −0.5。</details>
+    </div>
+  </section>
+  </div>
+
+  <section class="block" id="refs">
+    <h2>參考資料</h2>
+    <ul>
+      <li>GD：Cauchy（1847），歷史見 Lemaréchal，<a href="https://ems.press/books/dms/251/4938">Cauchy and the Gradient Method</a>（2012）</li>
+      <li>Momentum：Polyak（1964），Some methods of speeding up the convergence of iteration methods</li>
+      <li>AdaGrad：Duchi、Hazan、Singer（2011），Adaptive Subgradient Methods，JMLR 12</li>
+      <li>RMSProp：Tieleman、Hinton（2012），Coursera「Neural Networks for Machine Learning」第 6 講</li>
+      <li>Adam：Kingma、Ba（2014），<a href="https://arxiv.org/abs/1412.6980">arXiv:1412.6980</a>；反例與 AMSGrad：Reddi 等（2018），<a href="https://arxiv.org/abs/1904.09237">arXiv:1904.09237</a></li>
+      <li>AdamW：Loshchilov、Hutter（2017），<a href="https://arxiv.org/abs/1711.05101">arXiv:1711.05101</a></li>
+      <li>Muon：Jordan 等（2024），<a href="https://kellerjordan.github.io/posts/muon/">Muon: An optimizer for hidden layers in neural networks</a>；大模型上的結果見 <a href="https://arxiv.org/abs/2502.16982">arXiv:2502.16982</a>；範數觀點見 <a href="https://arxiv.org/abs/2409.20325">arXiv:2409.20325</a>；<a href="https://docs.pytorch.org/docs/main/generated/torch.optim.Muon.html">PyTorch 文件</a></li>
+    </ul>
+  </section>
+</main>
+
+<footer><div class="wrap"><a href="../index.html">← 回到課程大綱</a></div></footer>
+
+<script src="../js/course.js"></script>
+<script src="../js/player.js"></script>
+<script src="../js/tiers.js"></script>
+<script src="../js/stepper.js"></script>
+<script src="../js/optim.js"></script>
+<script src="../js/optim-ui.js"></script>
+<script>
+const P0 = { x: 10, y: 34, w: 540, h: 260 };
+const small = 'style="font-size:14px;color:var(--muted)"';
+const steps = [
+  {
+    kind: "情境", title: "蒙著眼睛下山",
+    html: `<div class="plain">你被蒙上眼睛，丟在山坡上，要走到最低的谷底。你只能用腳感覺腳下的坡度。往哪走？一步走多遠？</div>
+      <p>訓練 AI 模型就是這件事。位置是模型的<b>參數</b>，高度是<b>損失</b>（錯得多離譜）。谷底就是犯錯最少的模型。</p>
+      <p>圖是從空中往下看的山谷，藍線是等高線，★ 是谷底。上方時間軸是七代走法，每一代都有一個「？」。看完那一步，答案就會揭曉。</p>`,
+    enter: ({ scene }) => { const P = OPT.contour("valley", P0), [x, y] = OPT.surfaces.valley.start; scene.innerHTML = OPT.svg(560, 320, OPT.text(12, 22, "從空中看山谷：線越密，坡越陡", { bold: true, size: 15 }) + P.s + `<circle cx="${P.sx(x)}" cy="${P.sy(y)}" r="8" fill="#1d1d1b" stroke="#fff" stroke-width="2"/>` + OPT.text(P.sx(x) + 14, P.sy(y) + 5, "你在這裡，往哪走？", { bold: true, halo: true }) + OPT.text(P.sx(0) + 14, P.sy(0) + 6, "谷底", { bold: true, halo: true })); },
+  },
+  {
+    kind: "背景與定義", title: "梯度與學習率",
+    html: `<p><b>梯度 g</b>：腳下最陡的上坡方向，以及有多陡。往反方向走就是下坡。</p>
+      <p><b>學習率 η</b>：把坡度換成步伐的旋鈕。拖動看看：</p>
+      <div class="slider"><label><span>學習率 η</span><b id="lrv"></b></label><input id="lr" type="range" min="0.01" max="0.105" step="0.005" value="0.05"></div>
+      <p id="lrmsg" style="min-height:3.4em"></p>
+      <p ${small}>這座山谷左右很平、上下很陡，差 20 倍。記住這個形狀，後面每一代都在對付它。</p>`,
+    enter: ({ scene, text }) => {
+      const S = OPT.surfaces.valley, P = OPT.contour("valley", P0), r = text.querySelector("#lr");
+      const upd = () => {
+        const lr = +r.value, pts = OPT.run("gd", S, { lr, steps: 40 });
+        scene.innerHTML = OPT.svg(560, 320, OPT.text(12, 22, "同一個起點走 40 步", { bold: true, size: 15 }) + P.s + OPT.trails(P, [{ id: "gd", pts }], 40));
+        text.querySelector("#lrv").textContent = lr.toFixed(3).replace(/0$/, "");
+        text.querySelector("#lrmsg").innerHTML = lr > 0.1001 ? "<b>太大</b>：每次都跨過谷底，而且越跨越遠，這叫<b>發散</b>。" : lr > 0.0999 ? "<b>剛好在邊界</b>：上下永遠跳一樣遠，停不下來。" : lr > 0.05 ? "<b>偏大</b>：前進快，但上下震盪。" : lr >= 0.03 ? "<b>適中</b>：不震盪，但往右走得不快。" : "<b>太小</b>：很穩，但 40 步還走不到。";
+      };
+      r.oninput = upd; upd();
+    },
+  },
+  {
+    kind: "1847 · Cauchy", title: "GD：往最陡的下坡走",
+    html: `<div class="plain">最老實的走法：感覺一下坡度，往下坡踏一步，再感覺一次。</div>
+      <div class="formula">w ← w − η g</div>
+      <p><b>它回答了</b>：往哪走？往梯度的反方向。坡越陡，步伐越大。</p>
+      <p><b>它的麻煩</b>：陡的方向（上下）一直衝過頭，平的方向（左右）卻走不快。軌跡像鋸齒。</p>
+      <p ${small}>每步只抽一小批資料算梯度，就叫 SGD（隨機梯度下降），今天的模型都是這樣訓練。</p>`,
+    enter: ({ scene }) => OPT.methodScene(scene, "gd", null, "loss"),
+  },
+  {
+    kind: "1964 · Polyak", title: "Momentum：帶著慣性",
+    html: `<div class="plain">把走路的人換成一顆滾動的重球。左右晃的力氣會互相抵消，一直往前的力氣會累積。</div>
+      <div class="formula">v ← β v + g
+w ← w − η v</div>
+      <p><b>它回答了</b>：震盪怎麼辦？v 記住過去的方向，β（圖中 0.8，常用 0.9）決定記多久。</p>
+      <p>下圖藍線一開始不一定比較低，但後來降得更快。</p>
+      <p><b>它的麻煩</b>：所有參數還是共用同一個學習率。</p>`,
+    enter: ({ scene }) => OPT.methodScene(scene, "momentum", "gd", "loss"),
+  },
+  {
+    kind: "2011 · Duchi、Hazan、Singer", title: "AdaGrad：每個參數有自己的步長",
+    html: `<div class="plain">替每個方向各記一本帳：這個方向以前坡度很大，就走小步；以前很少動，就走大步。</div>
+      <div class="formula">G ← G + g²　（每個參數分開記）
+w ← w − η g / √G</div>
+      <p><b>它回答了</b>：各方向坡度差很多怎麼辦？除以自己的 √G，陡和平就拉到同一個尺度。看上圖，它幾乎直直走向谷底，不再鋸齒。</p>
+      <p>對<b>很少出現的特徵</b>特別好用，例如偶爾才有訂單的料號。</p>`,
+    enter: ({ scene }) => OPT.methodScene(scene, "adagrad", "momentum", "loss"),
+  },
+  {
+    kind: "先想再看", title: "AdaGrad 走久了會怎樣？",
+    html: `<p>帳本 G 每一步都加上 g²，<b>只會變大，不會變小</b>。</p>
+      <p>假設坡度一直是 1，學習率也是 1。走到第 100 步時，AdaGrad 一步走多遠？</p>`,
+    quiz: { options: ["還是 1", "0.1", "0.01", "變成 10"], answer: 1, hint: "再想想：第 100 步時 G = 100，步長是 1 / √G。",
+      explain: "答對。1 / √100 = 0.1，第 10,000 步只剩 0.01。路還很長，步伐卻越來越小，最後幾乎走不動。" },
+    enter: ({ scene }) => { scene.innerHTML = OPT.svg(560, 260, OPT.chart({ box: { x: 10, y: 20, w: 540, h: 220 }, title: "帳本 G 一路往上加（坡度一直是 1）", n: 100, y: [0, 100], yt: [0, 50, 100], series: [{ data: Array.from({ length: 101 }, (_, i) => i), color: OPT.algos.adagrad.color, label: "G" }] })); },
+    onAnswer: ({ scene }) => { scene.innerHTML = OPT.svg(560, 260, OPT.chart({ box: { x: 10, y: 20, w: 540, h: 220 }, title: "每一步的長度 = 1 / √G", n: 100, y: [0, 1], yt: [0, 0.1, 0.5, 1], series: [{ data: Array.from({ length: 101 }, (_, i) => 1 / Math.sqrt(i + 1)), color: OPT.algos.adagrad.color, label: "AdaGrad 步長" }] })); },
+  },
+  {
+    kind: "2012 · Hinton 線上課程", title: "RMSProp：只記最近的坡度",
+    html: `<div class="plain">帳本不要從頭記到尾，只看最近幾頁。以前的陡坡慢慢忘掉，步伐就不會一直縮。</div>
+      <div class="formula">v ← β v + (1 − β) g²　（β 常用 0.9）
+w ← w − η g / √v</div>
+      <p><b>它回答了</b>：步長縮到走不動怎麼辦？把「加總」改成「移動平均」。下圖綠線最後停在 1 倍，不會趨近 0。</p>
+      <p><b>它的麻煩</b>：第一步的 v 還很小，除下去變成 3 倍多，開頭暴衝；而且沒有慣性。</p>
+      <p ${small}>這個方法沒有正式論文，大家引用的是課程投影片。</p>`,
+    enter: ({ scene }) => OPT.methodScene(scene, "rmsprop", "adagrad", "unit"),
+  },
+  {
+    kind: "2014 · Kingma、Ba", title: "Adam：慣性加上自己的步長",
+    html: `<div class="plain">把前面兩個好點子裝在一起：滾動的球（Momentum），加上只看最近的帳本（RMSProp）。</div>
+      <div class="formula">m ← β₁ m + (1 − β₁) g　　方向的平均
+v ← β₂ v + (1 − β₂) g²　大小的平均
+w ← w − η m̂ / √v̂</div>
+      <p><b>它回答了</b>：能不能合用？可以，還多修一個小毛病：m 和 v 從 0 開始會偏小，所以除以 (1 − βᵗ) 變成 m̂、v̂。下圖橘線從第一步就是 1 倍，不再暴衝。</p>
+      <p>常用設定 β₁ = 0.9、β₂ = 0.999。因為不太需要細調，它很快成為深度學習的常用選擇。</p>`,
+    enter: ({ scene }) => OPT.methodScene(scene, "adam", "rmsprop", "unit"),
+  },
+  {
+    kind: "2017 · Loshchilov、Hutter", title: "AdamW：把衰減拆出來",
+    html: `<div class="plain"><b>權重衰減</b>像每天讓行李輕一點，避免模型的數字越長越大、死背答案。</div>
+      <p>以前的做法（L2）把衰減加進梯度，結果也被 Adam 除以 √v̂：<b>梯度大的參數幾乎沒有衰減</b>，梯度小的卻衰減過頭。</p>
+      <div class="formula">w ← w − η ( m̂ / √v̂ + λ w )</div>
+      <p><b>它回答了</b>：衰減為什麼失靈？因為被縮放了。把 λw 放到外面，每個參數就照同樣的比例變小。</p>
+      <p ${small}>圖中兩個參數的梯度只是正負交替的雜訊，一個是另一個的 100 倍。圖示上那個向下的箭頭，就是這個獨立的衰減。</p>`,
+    enter: ({ scene }) => OPT.decayScene(scene),
+  },
+  {
+    kind: "2024 · Jordan 等", title: "Muon：把整個矩陣轉正",
+    html: `<div class="plain">一隊人拉車，如果只有一個人很用力，車只往他那邊去。Muon 讓每個方向的人出一樣的力。</div>
+      <p>神經網路的參數其實是<b>矩陣</b>。它的更新量常常又細又長：集中在少數幾個方向，其他方向幾乎學不到。</p>
+      <div class="formula">V ← β V + G
+W ← W − η · 正交化(V)</div>
+      <p><b>它回答了</b>：怎麼讓每個方向都學到？<b>正交化</b>把橢圓拉成接近圓形，長短差不多就夠了，不必剛好是 1。圖示那個圓加十字，就是這個意思。</p>
+      <p><b>限制</b>：只給隱藏層的矩陣用，其他參數仍用 AdamW。</p>
+      <p ${small}>名字來自 MomentUm Orthogonalized by Newton–Schulz。做法在博士生層。</p>`,
+    enter: ({ scene }) => OPT.muonScene(scene),
+  },
+  {
+    kind: "動手試", title: "同場比較：七代一起走",
+    html: `<div id="arena"></div>
+      <p ${small}><b>試試看</b>：① 在「鞍點」用預設起點，誰最先離開中間的平台？② 把學習率拉到 × 2，誰先發散？<br>這裡只有兩個參數，名次<b>不代表</b>大模型上的表現。Muon 需要矩陣，所以把 (x, y) 當成 2 × 2 矩陣的對角線。AdamW 會往原點拉一點，在「彎曲山谷」裡會停在 ★ 旁邊。</p>`,
+    enter: ({ scene, text }) => OPTUI.arena(scene, text.querySelector("#arena")),
+  },
+  {
+    kind: "小結", title: "這一課你學會了",
+    html: `<div class="memo"><span class="tag">口訣</span><p class="rhyme">看坡、帶慣性、各走各的；忘舊帳、合體、衰減分家、矩陣轉正</p>
+        <ol><li>GD 看坡度走，Momentum 加上慣性。</li><li>AdaGrad 給每個參數自己的步長，RMSProp 學會忘記。</li><li>Adam 合體，AdamW 把衰減拆開，Muon 把矩陣轉正。</li></ol></div>
+      <p>✓ 每一代都在解決上一代留下的問題</p>
+      <p>✓ 沒有永遠最好的方法，要看問題、看規模、公平地調學習率</p>
+      <p>下一步：往下做 3 題練習，用 numpy 驗證同樣的數字，再寫出你的 5 句展示說明。</p>`,
+    enter: ({ scene }) => {
+      const S = OPT.surfaces.valley, P = OPT.contour("valley", P0), paths = OPT.ORDER.map(id => ({ id, pts: OPT.run(id, S, { steps: 60 }) }));
+      return OPT.animate(4000, t => {
+        const k = Math.round(t * 60);
+        scene.innerHTML = OPT.svg(560, 350, OPT.text(12, 22, `七代同時出發　第 ${k} 步`, { bold: true, size: 15 }) + P.s + OPT.trails(P, paths, k) + OPT.ORDER.map((id, i) => OPT.text([14, 62, 158, 236, 326, 392, 468][i], 322, OPT.algos[id].name, { size: 13.5, bold: true, color: OPT.algos[id].color })).join(""));
+      });
+    },
+  },
+];
+// 時間軸和播放器連動：每一步都更新目前這一代，看過的揭曉答案
+const playerEl = document.getElementById("player");
+const mark = OPTUI.timeline(document.getElementById("optline"), playerEl, { gd: 2, momentum: 3, adagrad: 4, rmsprop: 6, adam: 7, adamw: 8, muon: 9 });
+steps.forEach((s, i) => { const enter = s.enter; s.enter = ctx => { mark(i); return enter(ctx); }; });
+createPlayer(playerEl, "optimizers", steps);
+
+const near = (a, tol = 1e-6) => v => Math.abs(v - a) <= tol + 1e-9;
+const ANSWERS = {
+  e1: near(1.08), e2: near(10), e3: near(0.1),
+  g1: near(0.05), g2: near(0.5), g3: near(3.162, 0.01),
+  d1: near(2), d2: near(0.699, 0.01), d3: near(8.944, 0.01),
+  p1: near(8), p2: near(6913), p3: near(0.25),
+};
+Object.entries(ANSWERS).forEach(([id, ok]) => mountExercise(document.querySelector(`[data-ex="${id}"]`), "optimizers", id, ok));
+
+createStepper(document.getElementById("op-ns"), OPT.nsFrames().map((sig, i) => ({
+  sig, cap: (i ? `第 ${i} 次：` : "開始：先除以 Frobenius 範數。") + `奇異值 <b>${sig[0].toFixed(3)}</b> 與 <b>${sig[1].toFixed(3)}</b>，長的是短的 <b>${(Math.max(...sig) / Math.min(...sig)).toFixed(2)}</b> 倍`,
+})), (el, f, i) => OPT.nsScene(el, i, f.sig), { interval: 1200 });
+</script>
+<script src="../js/figs.js"></script>
+<script src="../js/figs-optim.js"></script>
+</body>
+</html>

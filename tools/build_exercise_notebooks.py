@@ -20,6 +20,7 @@ LESSONS = [
     ("dijkstra", "exercise_specs_dijkstra", "Dijkstra：一步步擴展最短路徑"),
     ("lp-vertex", "exercise_specs_lp_vertex", "LP 的最佳解為什麼落在頂點"),
     ("big-m", "exercise_specs_big_m", "Big-M 與二元變數的邏輯限制"),
+    ("optimizers", "exercise_specs_optimizers", "最佳化器演進：從 GD 到 Muon"),
 ]
 TIERS = {
     "ug": ("大學生", "定義、直覺、手算", "exercises"),

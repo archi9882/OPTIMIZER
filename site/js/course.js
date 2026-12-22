@@ -29,6 +29,7 @@ const COURSE = [
       { id: "dispatch-rules", title: "派工規則 EDD / SPT 與基準線", href: null },
       { id: "tabu", title: "Tabu Search：甘特圖逐步縮短", href: null },
       { id: "cp-sat", title: "CP-SAT：Interval 與 NoOverlap", href: null },
+      { id: "optimizers", title: "選修 · 最佳化器演進：從 GD 到 Muon", href: "lessons/optimizers.html" },
     ],
   },
   {

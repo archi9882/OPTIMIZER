@@ -54,3 +54,20 @@
 | 實務 · 基礎 | 排序變數有幾個 | [![在 Colab 開啟](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/archi9882/optimizer/blob/main/notebooks/exercises/big-m/p1.ipynb) |
 | 實務 · 應用 | 從資料算 M | [![在 Colab 開啟](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/archi9882/optimizer/blob/main/notebooks/exercises/big-m/p2.ipynb) |
 | 實務 · 延伸 | 幽靈產量最多幾件 | [![在 Colab 開啟](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/archi9882/optimizer/blob/main/notebooks/exercises/big-m/p3.ipynb) |
+
+## 最佳化器演進：從 GD 到 Muon
+
+| 層級 | 題目 | Colab |
+| --- | --- | --- |
+| 大學生 · 基礎 | 用 GD 走兩步 | [![在 Colab 開啟](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/archi9882/optimizer/blob/main/notebooks/exercises/optimizers/e1.ipynb) |
+| 大學生 · 應用 | 慣性最多讓你快幾倍 | [![在 Colab 開啟](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/archi9882/optimizer/blob/main/notebooks/exercises/optimizers/e2.ipynb) |
+| 大學生 · 延伸 | AdaGrad 第 100 步還剩多長 | [![在 Colab 開啟](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/archi9882/optimizer/blob/main/notebooks/exercises/optimizers/e3.ipynb) |
+| 碩士生 · 基礎 | 山谷更窄，學習率上限是多少 | [![在 Colab 開啟](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/archi9882/optimizer/blob/main/notebooks/exercises/optimizers/g1.ipynb) |
+| 碩士生 · 應用 | 重球法每步縮成幾倍 | [![在 Colab 開啟](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/archi9882/optimizer/blob/main/notebooks/exercises/optimizers/g2.ipynb) |
+| 碩士生 · 延伸 | 忘了做偏差修正，第一步會怎樣 | [![在 Colab 開啟](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/archi9882/optimizer/blob/main/notebooks/exercises/optimizers/g3.ipynb) |
+| 博士生 · 基礎 | 大梯度變成 5，平均遺憾是多少 | [![在 Colab 開啟](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/archi9882/optimizer/blob/main/notebooks/exercises/optimizers/d1.ipynb) |
+| 博士生 · 應用 | 很小的奇異值，五次之後變多大 | [![在 Colab 開啟](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/archi9882/optimizer/blob/main/notebooks/exercises/optimizers/d2.ipynb) |
+| 博士生 · 延伸 | 譜範數這把尺，最多能下降多少 | [![在 Colab 開啟](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/archi9882/optimizer/blob/main/notebooks/exercises/optimizers/d3.ipynb) |
+| 實務 · 基礎 | AdamW 要多占多少記憶體 | [![在 Colab 開啟](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/archi9882/optimizer/blob/main/notebooks/exercises/optimizers/p1.ipynb) |
+| 實務 · 應用 | 有幾個參數要留給 AdamW | [![在 Colab 開啟](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/archi9882/optimizer/blob/main/notebooks/exercises/optimizers/p2.ipynb) |
+| 實務 · 延伸 | 第 700 步的學習率 | [![在 Colab 開啟](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/archi9882/optimizer/blob/main/notebooks/exercises/optimizers/p3.ipynb) |
