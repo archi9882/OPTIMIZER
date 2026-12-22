@@ -18,9 +18,12 @@
 | `js/stepper.js` | 迭代動畫元件（上一步、播放、下一步、時間軸），一頁可放多個，用在博士生層的演算法迭代 |
 | `js/graph.js` | 加權圖的 Dijkstra（含事件紀錄）與 SVG 繪圖（邊可用 `label`、`color`、`dash` 標出題目改動的地方） |
 | `js/figs.js` | 範例與練習旁的示意圖工具：座標圖、長條、甘特圖、方塊流程圖、熱度矩陣；`FIG.render` 依 `data-fig` 名稱畫圖 |
-| `js/figs-<課程>.js` | 各課每個範例與練習的示意圖（`figs-dijkstra.js`、`figs-lp.js`、`figs-bigm.js`），在課程頁的主程式之後載入 |
+| `js/figs-<課程>.js` | 各課每個範例與練習的示意圖（`figs-dijkstra.js`、`figs-lp.js`、`figs-bigm.js`、`figs-optim.js`），在課程頁的主程式之後載入 |
+| `js/optim.js` | 七種最佳化器、三個損失曲面、軌跡模擬與等高線繪圖 |
+| `js/optim-ui.js` | 最佳化器課的七代時間軸（點一代跳到那一步）與同場比較台 |
 | `lessons/dijkstra.html` | 階段 1：Dijkstra 最短路徑 |
 | `lessons/lp-vertex.html` | 完整示範課：LP 最佳頂點 |
+| `lessons/optimizers.html` | 階段 3 選修：最佳化器演進，從 GD 到 Muon |
 
 ## 新課 PR 必做：加一筆提醒
 

@@ -235,3 +235,25 @@ table.data th { background: #efede2; }
   .fig-svg svg { max-height: none; }
 }
 .fig-svg > .stepper { width: 100%; }
+
+/* 最佳化器演進課：七代時間軸（optim-ui.js）與同場比較台 */
+.opt-line { position: relative; display: grid; grid-template-columns: repeat(7, minmax(112px, 1fr)); gap: 6px; margin: 20px 0 0; padding: 4px 0 8px; overflow-x: auto; }
+.opt-line button { position: relative; font: inherit; display: grid; grid-template-rows: 66px 14px auto auto auto; justify-items: center; gap: 4px; padding: 6px 4px 8px; border: 1px solid transparent; border-radius: 12px; background: none; color: var(--ink); cursor: pointer; }
+.opt-line button::before { content: ""; position: absolute; left: -4px; right: -4px; top: 82px; height: 3px; background: var(--line); }
+.opt-line button:first-child::before { left: 50%; }
+.opt-line button:last-child::before { right: 50%; }
+.opt-line .ol-q { align-self: end; font-size: 12.5px; line-height: 1.4; text-align: center; text-wrap: balance; color: var(--muted); }
+.opt-line .ol-q i { display: block; font: 700 22px/1 var(--serif); color: var(--ink); }
+.opt-line .ol-dot { position: relative; width: 12px; height: 12px; border-radius: 50%; background: var(--gold); border: 2px solid var(--bg); }
+.opt-line .ol-icon { width: 54px; height: 54px; padding: 11px; border-radius: 12px; background: var(--paper); border: 1.5px solid var(--line); color: var(--c); }
+.opt-line .ol-icon svg { display: block; width: 100%; height: 100%; }
+.opt-line b { font-family: var(--serif); font-size: 16px; }
+.opt-line small { color: #9a6a0c; font-size: 13px; line-height: 1; }
+.opt-line button:hover .ol-icon { border-color: var(--ink); }
+.opt-line button.on .ol-icon { background: var(--c); border-color: var(--c); color: #fff; }
+.opt-line button.on .ol-q { color: var(--ink); font-weight: 700; }
+.opt-line button.on .ol-dot { background: var(--accent); }
+.oa-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
+.oa-row button { font: inherit; font-size: 13.5px; padding: 4px 11px; border-radius: 99px; border: 1px solid var(--line); background: #fff; color: var(--ink); cursor: pointer; }
+.oa-row button:hover { border-color: var(--ink); }
+.oa-row button[aria-pressed="true"] { background: var(--c, var(--ink)); border-color: var(--c, var(--ink)); color: #fff; }
