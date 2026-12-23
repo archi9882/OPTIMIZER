@@ -10,7 +10,7 @@ Gogogo
 | --- | --- |
 | `docs/learning-path.md` | 完整計畫：職缺技能拆解、6 階段學習路徑、作品集專案、AI 協作流程、技能對照表、展示方法 |
 | `docs/nodes/big-m-example.md` | 示範知識節點（Big-M 與二元變數），展示每個節點的格式 |
-| `notebooks/` | 每一課的 notebook（`dijkstra`、`lp-vertex`、`big-m`、`optimizers`），與網站課程內容一致；`lesson_template.ipynb` 是新課範本 |
+| `notebooks/` | 每一課的 notebook（`dijkstra`、`lp-vertex`、`big-m`、`optimizers`、`dfo-chooser`），與網站課程內容一致；`lesson_template.ipynb` 是新課範本 |
 | `notebooks/exercises/` | **每一題練習一本 notebook**（大學生／碩士生／博士生／實務，每課 12 題），含解題骨架、自動檢查、參考解答與迭代動畫；索引見 `notebooks/exercises/README.md` |
 | `tools/build_exercise_notebooks.py` | 從 `tools/exercise_specs_*.py` 產生練習 notebook；`--test` 會執行每題參考解答，確認答案和網站一致 |
 | `requirements.txt` | 本機執行 notebook 需要的套件 |
@@ -27,8 +27,9 @@ Gogogo
 | 階段 2：LP 最佳頂點 | [![在 Colab 開啟](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/archi9882/optimizer/blob/main/notebooks/lp-vertex.ipynb) |
 | 階段 2：Big-M 與二元變數 | [![在 Colab 開啟](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/archi9882/optimizer/blob/main/notebooks/big-m.ipynb) |
 | 階段 3 選修：最佳化器演進，從 GD 到 Muon | [![在 Colab 開啟](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/archi9882/optimizer/blob/main/notebooks/optimizers.ipynb) |
+| 階段 3 選修：沒有梯度時怎麼選方法 | [![在 Colab 開啟](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/archi9882/optimizer/blob/main/notebooks/dfo-chooser.ipynb) |
 
-每一題練習（四課共 48 題）各有一本 Colab notebook，索引見 [`notebooks/exercises/README.md`](notebooks/exercises/README.md)。
+前四課的每一題練習（共 48 題）各有一本 Colab notebook，索引見 [`notebooks/exercises/README.md`](notebooks/exercises/README.md)。
 
 **實務層與大型模型：改用本機。** 要接資料庫、跑大規模模型或調求解器參數時，本機環境比較穩定。需要 Python 3.10 以上：
 

@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>沒有梯度時，怎麼選最佳化方法｜OPTIMIZER</title>
+<meta name="theme-color" content="#f5f5ed">
+<link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../index.html">OPTIMIZER</a>
+  <nav><a href="../index.html#outline">課程</a><a href="#chooser">流程圖</a><a href="#code">驗證</a><a href="#showcase">展示</a></nav>
+</header>
+
+<main class="wrap">
+  <div class="lesson-head">
+    <div class="crumb">階段 3 · 啟發式、Metaheuristics 與 CP-SAT · 選修</div>
+    <h1>沒有梯度時，怎麼選最佳化方法</h1>
+    <p>調機台、調模擬器參數時，你常常寫不出公式，只能試一組、看結果、再試下一組。這叫<b>無梯度最佳化</b>。方法很多，但只要回答三個問題以內，就能挑出該先試哪一種。</p>
+    <a class="colab-btn" href="https://colab.research.google.com/github/archi9882/optimizer/blob/main/notebooks/dfo-chooser.ipynb" target="_blank" rel="noopener"><img src="https://colab.research.google.com/assets/colab-badge.svg" alt="" width="117" height="20"> 在 Colab 開啟本課 notebook</a>
+    <div class="toc"><a href="#chooser">① 互動流程圖與 6 個工廠情境</a><a href="#code">② 三場比賽驗證</a><a href="#showcase">③ 像專家一樣展示</a></div>
+  </div>
+
+  <div class="plain">
+    <span class="tag">走進流程圖之前，先問一句</span>
+    <p><b>目標和限制寫得成數學式嗎？</b>寫得出來（例如排程、產品組合），先用 LP、MILP 或 CP-SAT，solver 會利用這些結構。這張圖是給<b>寫不出來</b>、只能試了才知道結果的問題。</p>
+  </div>
+
+  <div class="player" id="chooser"></div>
+  <p style="font-size:14px;color:var(--muted)">點圖上任何一格可以直接跳過去，或用右邊的「是／否」一題一題走。6 個情境都走對，這一課就算完成。</p>
+
+  <div class="memo">
+    <span class="tag">記住這幾句</span>
+    <p class="rhyme">有坡順坡走，太貴先想好，平滑畫個碗，會抖派一群。</p>
+    <ol>
+      <li>有梯度就用梯度法，不要浪費資訊。</li>
+      <li>只能試幾百次以內：貝氏最佳化，每一次都挑最值得的地方。</li>
+      <li>便宜又平滑：信賴域法。便宜但會抖或會跳：CMA-ES。</li>
+      <li>20 維、5 維、幾百次都是經驗值。拿不準時，兩種都跑一次小測試。</li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <h3>名詞小辭典</h3>
+    <dl class="glossary">
+      <dt>評估</dt><dd>試一組設定、拿回一個結果。試做一次、跑一次模擬都算一次評估。</dd>
+      <dt>T</dt><dd>總共能評估幾次。</dd>
+      <dt>維度 D</dt><dd>同時要調的旋鈕有幾個。</dd>
+      <dt>黑盒子</dt><dd>只看得到輸入和輸出，看不到中間怎麼算的。</dd>
+      <dt>雜訊</dt><dd>同一組設定，每次結果都有點不同。</dd>
+      <dt>平滑</dt><dd>旋鈕動一點點，結果也只變一點點，不會突然跳。</dd>
+      <dt>高斯過程</dt><dd>一種猜地形的方法，除了猜高度，也會說自己有多不確定。</dd>
+      <dt>信賴域</dt><dd>目前相信模型猜得準的那一小圈範圍。</dd>
+    </dl>
+  </div>
+
+  <section class="block" id="code">
+    <h2>三場比賽，驗證流程圖</h2>
+    <p class="lead">流程圖說的對不對？讓每個方法用同樣的 10 個起點比賽，次數用完就停。數字是找到的那一組的真實值，取 10 次的中位數，越接近 0 越好。</p>
+    <table class="data">
+      <tr><th>方法</th><th>A 評估很貴<br>彎曲山谷，D = 2，只能試 40 次</th><th>B 便宜、平滑、沒雜訊<br>彎曲山谷，D = 10，最多 3,000 次</th><th>C 便宜、有雜訊<br>碗加雜訊，D = 10，最多 3,000 次</th></tr>
+      <tr><td>亂數搜尋</td><td>5.12</td><td>3,990</td><td>84</td></tr>
+      <tr><td>Nelder–Mead</td><td>0.733</td><td>6.00</td><td>228</td></tr>
+      <tr><td>信賴域法（COBYQA）</td><td>0.323</td><td class="win">&lt; 0.000001（約 1,200 次就停）</td><td>15.7（約 210 次就停）</td></tr>
+      <tr><td>CMA-ES</td><td>4.75</td><td>1.26</td><td class="win">2.44</td></tr>
+      <tr><td>貝氏最佳化</td><td class="win">0.069</td><td>沒有跑（次數多時太慢）</td><td>沒有跑（次數多時太慢）</td></tr>
+    </table>
+    <div class="plain" style="margin-top:16px">
+      <span class="tag">怎麼解讀</span>
+      <p><b>A 和 B 是同一種山谷</b>，只是旋鈕數和能試的次數不同，贏家就換人了。所以先問「能試幾次」。</p>
+      <p><b>C 的信賴域法為什麼早早停下？</b>雜訊讓它誤以為已經走到底。CMA-ES 看的是一整群，比較不會被騙。</p>
+      <p><b>別把這張表當定論</b>：只有兩個人造函數，設定也接近預設值。如果 A 剛好是一個完美的碗，信賴域法會贏過貝氏最佳化。</p>
+    </div>
+    <p>流程圖寫成程式只有幾行。完整的比賽程式在本課 notebook：</p>
+<pre><code>def choose(gradient, expensive, D, smooth):
+    if gradient:
+        return "梯度法"
+    if expensive:                                  # 只能試幾百次以內
+        return "貝氏最佳化" if D &lt; 20 else "小心使用貝氏最佳化"
+    if smooth:                                     # 平滑而且沒有雜訊
+        return "信賴域法或 Nelder–Mead" if D &lt; 5 else "信賴域法"
+    return "CMA-ES"</code></pre>
+  </section>
+
+  <section class="block" id="showcase">
+    <h2>像專家一樣展示</h2>
+    <p class="lead">重點不是「我用了什麼方法」，而是「為什麼這個問題該用它」。</p>
+    <div class="two-col compare">
+      <div class="card bad"><div class="lvl">新手版</div><p>我用貝氏最佳化調射出機，因為它是最先進的方法，結果不良率下降了。</p><p style="color:var(--muted);font-size:14px">問題：沒說為什麼適合、試了幾次、和什麼比。</p></div>
+      <div class="card good"><div class="lvl">專家版</div><p>每試一組要 2 小時，預算只有 40 組，要調 4 個旋鈕。（問題）評估貴、維度低，所以選貝氏最佳化。（理由）我用同樣的 40 組預算和亂數搜尋比較，並把最好的設定重做幾次，確認不是運氣。（驗證）如果改用 0.1 秒的模擬器，我會換成 CMA-ES。（適用範圍）</p></div>
+    </div>
+  </section>
+
+  <div class="card">
+    <h3>延伸閱讀</h3>
+    <ul>
+      <li><a href="https://arxiv.org/abs/1807.02811">Frazier（2018）A Tutorial on Bayesian Optimization</a>：貝氏最佳化入門，「20 維以內」的說法出自這裡。</li>
+      <li><a href="https://arxiv.org/abs/2402.02229">Hvarfner 等（2024）Vanilla Bayesian Optimization Performs Great in High Dimensions</a>：調整平滑假設後，高維也能用。</li>
+      <li><a href="https://arxiv.org/abs/1604.00772">Hansen，The CMA Evolution Strategy: A Tutorial</a>：CMA-ES 作者寫的教學。</li>
+      <li><a href="https://docs.scipy.org/doc/scipy/reference/optimize.minimize-cobyqa.html">SciPy 的 COBYQA 說明</a>：信賴域法的參數與預設值。</li>
+    </ul>
+  </div>
+</main>
+
+<footer><div class="wrap">進度只存在這台裝置的瀏覽器。流程圖改編自課程投影片，題目與實驗為本站自製。</div></footer>
+
+<script src="../js/course.js"></script>
+<script src="../js/figs.js"></script>
+<script src="../js/dfo-chooser.js"></script>
+<script>DFO.mount(document.getElementById("chooser"), "dfo-chooser");</script>
+</body>
+</html>
