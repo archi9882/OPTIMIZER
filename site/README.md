@@ -21,9 +21,11 @@
 | `js/figs-<課程>.js` | 各課每個範例與練習的示意圖（`figs-dijkstra.js`、`figs-lp.js`、`figs-bigm.js`、`figs-optim.js`），在課程頁的主程式之後載入 |
 | `js/optim.js` | 七種最佳化器、三個損失曲面、軌跡模擬與等高線繪圖 |
 | `js/optim-ui.js` | 最佳化器課的七代時間軸（點一代跳到那一步）與同場比較台 |
+| `js/dfo-chooser.js` | 無梯度方法選擇課的互動流程圖：節點內容、工廠情境與走錯時的提示都在檔案開頭的 `NODES`、`CASES` |
 | `lessons/dijkstra.html` | 階段 1：Dijkstra 最短路徑 |
 | `lessons/lp-vertex.html` | 完整示範課：LP 最佳頂點 |
 | `lessons/optimizers.html` | 階段 3 選修：最佳化器演進，從 GD 到 Muon |
+| `lessons/dfo-chooser.html` | 階段 3 選修：沒有梯度時怎麼選方法。單頁短課，用 6 個情境代替四個層級的數值練習 |
 
 ## 新課 PR 必做：加一筆提醒
 

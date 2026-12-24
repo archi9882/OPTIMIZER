@@ -37,6 +37,7 @@
 3. **第 7 到 9 週：啟發式、Metaheuristics 與 Constraint Programming**
    - 內容：Greedy 與派工規則（EDD、SPT）、Local Search（swap、insert、2-opt）、Simulated Annealing、Tabu Search、GA、OR-Tools CP-SAT 的 interval 變數與 NoOverlap。
    - 選修：最佳化器演進（GD、Momentum、AdaGrad、RMSProp、Adam、AdamW、Muon），用在 APS 上游的需求預測模型，並分清楚「最佳化器」與「solver」的分工。
+   - 選修：無梯度方法選擇（貝氏最佳化、信賴域法、CMA-ES），用在調機台與模擬器參數。
    - 看得到的成果：Tabu Search 每次迭代後甘特圖逐步縮短的動畫；SA 的溫度與目標值雙軸曲線；GA 每代最佳值曲線；VRP 路線 2-opt 解開交叉的動畫。
    - 過關門檻：在公開 Job-shop 基準題（如 Taillard 題組）上，用一張比較表呈現 CP-SAT、MILP、Tabu 三種解法的時間與解品質。
 4. **第 10 到 12 週：模型改善、敏感度與多目標**

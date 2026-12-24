@@ -30,6 +30,7 @@ const COURSE = [
       { id: "tabu", title: "Tabu Search：甘特圖逐步縮短", href: null },
       { id: "cp-sat", title: "CP-SAT：Interval 與 NoOverlap", href: null },
       { id: "optimizers", title: "選修 · 最佳化器演進：從 GD 到 Muon", href: "lessons/optimizers.html" },
+      { id: "dfo-chooser", title: "選修 · 沒有梯度時怎麼選方法：互動流程圖", href: "lessons/dfo-chooser.html" },
     ],
   },
   {

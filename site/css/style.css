@@ -257,3 +257,20 @@ table.data th { background: #efede2; }
 .oa-row button { font: inherit; font-size: 13.5px; padding: 4px 11px; border-radius: 99px; border: 1px solid var(--line); background: #fff; color: var(--ink); cursor: pointer; }
 .oa-row button:hover { border-color: var(--ink); }
 .oa-row button[aria-pressed="true"] { background: var(--c, var(--ink)); border-color: var(--c, var(--ink)); color: #fff; }
+
+/* 無梯度方法選擇課：互動流程圖（dfo-chooser.js） */
+.dfo-cases { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 18px; border-bottom: 1px solid var(--line); }
+.dfo-cases button { font: inherit; font-size: 13.5px; padding: 4px 11px; border-radius: 99px; border: 1px solid var(--line); background: #fff; color: var(--ink); cursor: pointer; }
+.dfo-cases button:hover { border-color: var(--ink); }
+.dfo-cases button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+.dfo-brief { padding: 12px 18px; border-bottom: 1px solid var(--line); background: #fdf4dc; }
+.dfo-node { cursor: pointer; outline: none; }
+.dfo-node.off { cursor: default; }
+.dfo-node:not(.off):hover rect, .dfo-node:focus-visible rect { stroke: var(--blue); stroke-width: 4; }
+.dfo-yn { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.dfo-yn button { text-align: center; font-weight: 700; }
+.panel .text ol { margin: 0 0 10px; padding-left: 1.4em; }
+.dfo-ok { background: #e6f3ea; border-left: 4px solid var(--green); border-radius: 10px; padding: 8px 12px; margin: 0 0 10px; }
+.dfo-trail { flex: 1; font-size: 13px; color: var(--muted); }
+.data td.win { background: #fde9e2; font-weight: 700; }
+@media (max-width: 820px) { .dfo-trail { order: -1; flex-basis: 100%; } .dfo-cases, .dfo-brief { padding: 12px; } }
