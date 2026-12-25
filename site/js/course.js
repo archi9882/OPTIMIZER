@@ -5,6 +5,7 @@ const COURSE = [
     desc: "找最短路（圖論）、把大問題拆成小問題（動態規劃 DP）、每步挑眼前最好的（貪婪法），再加上 Python 資料處理與自動測試。這些是之後排程模擬器的基礎。",
     showcase: "一行指令就能跑的 README，附測試結果（可重現性）",
     lessons: [
+      { id: "world-tree", title: "總覽 · 最佳化演算法世界樹：47 個節點，教你怎麼選、怎麼跑", href: "lessons/world-tree.html" },
       { id: "dijkstra", title: "Dijkstra：一步步擴展最短路徑", href: "lessons/dijkstra.html" },
       { id: "knapsack-dp", title: "背包問題 DP：表格逐格填入", href: null },
       { id: "dispatch-sim", title: "小型排程模擬器與甘特圖", href: null },

@@ -22,6 +22,9 @@
 | `js/optim.js` | 七種最佳化器、三個損失曲面、軌跡模擬與等高線繪圖 |
 | `js/optim-ui.js` | 最佳化器課的七代時間軸（點一代跳到那一步）與同場比較台 |
 | `js/dfo-chooser.js` | 無梯度方法選擇課的互動流程圖：節點內容、工廠情境與走錯時的提示都在檔案開頭的 `NODES`、`CASES` |
+| `js/world-tree.js`、`css/world-tree.css` | 世界樹的導覽、執行台（畫面、變數、偽代碼、Python 同步）與說明 |
+| `js/world-tree-data.js`、`data/world-tree/` | 世界樹的文字與每個節點的動畫，由 `tools/build_world_tree.py` 產生，**不要直接改** |
+| `lessons/world-tree.html` | 總覽：最佳化演算法世界樹，`#gd`、`#bnb` 這類網址可直接分享某個節點 |
 | `lessons/dijkstra.html` | 階段 1：Dijkstra 最短路徑 |
 | `lessons/lp-vertex.html` | 完整示範課：LP 最佳頂點 |
 | `lessons/optimizers.html` | 階段 3 選修：最佳化器演進，從 GD 到 Muon |
@@ -68,6 +71,14 @@
 - 練習的圖只畫題目情境（改了哪條邊、哪條限制），**不畫出答案**
 - 說明寫給高中生：先說圖上每個顏色是什麼，再說要看哪裡
 - 兩張圖並排用 `.fig-row`，手機上會自動上下疊
+
+## 世界樹：新增或補完一個節點
+
+動畫是把範例程式真的執行一遍、逐行錄下來的，所以程式改了，動畫會跟著改。
+
+1. 在 `tools/world_tree/` 的 `grad.py`、`exact.py` 或 `dfo.py` 加一個節點：程式碼行尾寫 `#@n`，表示對應偽代碼第 n 行，執行完要拍一格；`view` 用 `viz.py` 的圖元畫出當下畫面
+2. 在 `content.py` 把 id 放進 `TRUNKS`，並補 `TRIES`。只有簡介、還沒有動畫的節點放在 `SUMMARY`，補完後要從那裡移走
+3. 執行 `python tools/build_world_tree.py --test`（需要 numpy、scipy、matplotlib、nbclient、ipykernel）
 
 ## 每題練習的 Colab
 
