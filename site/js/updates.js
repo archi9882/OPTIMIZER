@@ -2,6 +2,9 @@
 // lesson 填 course.js 裡的課程 id：該課 href 有值（PR 已合併）時，清單會出現「開始上課」；
 // 不對應單一課程可省略 lesson。還沒合併時只顯示 PR 連結並標「待合併」，合併後自動切換，不必回來改。
 const UPDATES = [
+  { id: "2026-12-25-world-tree", date: "2026-12-25", lesson: "world-tree",
+    title: "最佳化演算法世界樹：47 個節點，28 個有偽代碼、Python 與逐行執行動畫",
+    pr: "https://github.com/archi9882/optimizer/pull/15" },
   { id: "2026-12-23-dfo-chooser", date: "2026-12-23", lesson: "dfo-chooser",
     title: "選修：沒有梯度時怎麼選最佳化方法（互動流程圖與 6 個工廠情境）",
     pr: "https://github.com/archi9882/optimizer/pull/14" },
