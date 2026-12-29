@@ -3,7 +3,7 @@ import math
 
 import numpy as np
 
-from .viz import C, P, Plane, R, T, clip_poly, graph
+from .viz import C, E, P, Plane, R, T, clip_poly, graph
 
 LA = np.array([[1, 1], [1, 3], [1, 0], [-1, 0], [0, -1]], float)
 Lb = np.array([4, 6, 3, 0, 0], float)
@@ -620,4 +620,344 @@ print("每欄皇后的列：", queens)
     view=cp_view, base=[],
 )
 
-NODES = [SIMPLEX, QP, BNB, CUT, DIJ, BELL, MST, FLOW, DP, CP]
+# ── 錐規劃：SOCP 用帶「甜筒推力」的內點法，SDP 用 ADMM（和 SCS 同一類）
+OL, OR_ = np.array([[1, .3], [0, .6]]), 1.6
+OP = Plane((-.3, 3), (-.3, 2.9), xl="x（股票，萬元）", yl="y（債券，萬元）", Rm=176)
+_th = np.linspace(0, 2 * math.pi, 73)
+_el = [OP.pt(np.linalg.solve(OL, OR_ * np.array([math.cos(t), math.sin(t)]))) for t in _th]
+_ok = [OP.pt(p) for p in [(0, 0)] + [q for q in (np.linalg.solve(OL, OR_ * np.array([math.cos(t), math.sin(t)])) for t in np.linspace(0, 2 * math.pi, 361)) if q[0] >= 0 and q[1] >= 0 and q.sum() <= 2.6]]
+OP.base = [P("", _ok, "", 0, "green", "", .18), P("", _el, "green", 2.2), P("", OP.pts([(-.3, 2.9), (2.9, -.3)]), "muted", 1.8, "", "6 4"),
+           T("", OP.X(.16), OP.Y(2.62), "預算 x + y = 2.6", 12, "muted", "start"), T("", OP.X(.35), OP.Y(.1), "風險 ‖Lx‖ ≤ 1.6", 12, "green", "start", 1),
+           P("", [(432, 330), (370, 130), (494, 130)], "green", 2, "green", "", .13), T("", 432, 112, "甜筒的剖面", 13, "green", "middle", 1),
+           T("", 432, 352, "橫的：風險 ‖Lx‖", 11, "muted"), T("", 432, 368, "高度：上限 1.6", 11, "muted")] + OP.base
+
+
+def socp_view(ns, M):
+    h = M.setdefault("h", [])
+    p = tuple(map(float, ns["x"]))
+    if ns["_p"] in (1, 5):
+        h.append(p)
+    c = 3 * p[0] + 2 * p[1]
+    out = [P("obj", OP.pts([(-1, (c + 3) / 2), (3, (c - 9) / 2)]), "gold", 2, "", "6 4"), T("star", *OP.pt((.948, 1.36)), "★", 18, "gold")]
+    if len(h) > 1:
+        out.append(P("path", OP.pts(h), "acc", 2.5))
+    out += [C(f"h{i}", *OP.pt(q), 4, "acc") for i, q in enumerate(h)]
+    risk = float(np.linalg.norm(OL @ ns["x"]))
+    w = 62 * risk / OR_
+    return out + [C("now", *OP.pt(p), 7, "ink"), P("cr", [(432, 130), (432 + w, 130)], "acc", 4), C("cd", 432 + w, 130, 6, "ink"), T("ct", 432, 152, f"{risk:.2f}", 13, "acc", "middle", 1)]
+
+
+SOCP = dict(
+    id="socp", name="SOCP", en="Second-Order Cone Programming", year="1990 年代",
+    plain="可行範圍像冰淇淋甜筒：限制的是「向量的長度」不能超過某個量。",
+    yes=["限制有平方和開根號，例如風險上限", "穩健最佳化（資料有誤差時也要安全）"],
+    no=["只有線性限制時，用 LP 就好"],
+    ug="買股票和債券，想讓報酬最大，但風險 ‖Lx‖ 不能超過 1.6。風險是平方和開根號，所以邊界是彎的橢圓，不是直線，不能用單純形法走牆角。",
+    grad="標準形：最小化 cᵀx，限制 ‖Aᵢx + bᵢ‖ ≤ cᵢᵀx + dᵢ。LP ⊂ 凸 QP ⊂ SOCP ⊂ SDP。甜筒的障礙函數是 −log(t² − ‖u‖²)，不管向量多長，參數都只算 2。",
+    phd="k 個錐的內點法需要 O(√k log(1/ε)) 次迭代，與錐的維度無關。表達能力有極限：Fawzi（2019）證明 3×3 半正定錐無法用有限個二階錐表示。整數變數加上錐（MISOCP）常用外逼近或錐割。",
+    pro="投資組合的風險限制就是典型的 SOCP。Gurobi、MOSEK、Clarabel 都能解。建模時直接寫 ‖Lx‖ ≤ t，不要寫成平方後的二次式，數值通常較穩。",
+    lib="cvxpy.SOC(t, A @ x + b)",
+    quiz=dict(q="為什麼這題的最佳解不在牆角？", opts=["內點法找不到牆角", "風險的邊界是彎的，最好的點可以在曲線中間", "預算太少"], a=1,
+              why="金色虛線往右上推，最後碰到橢圓的那一點，就是切點。彎曲的邊界每一點都可能是最佳解。"),
+    code="""
+import numpy as np
+c = np.array([3.0, 2.0])                       # 每萬元的報酬：股票 3、債券 2
+L, limit = np.array([[1, 0.3], [0, 0.6]]), 1.6       # 風險 = ‖L x‖，不可超過 1.6
+Q = L.T @ L
+A = np.array([[1, 1], [-1, 0], [0, -1]], float)      # 預算 x + y ≤ 2.6，而且不能是負的
+b = np.array([2.6, 0, 0])
+
+def phi(x, t):                                 # −t·報酬 + 直牆推力 + 甜筒推力
+    s, cone = b - A @ x, limit**2 - x @ Q @ x
+    if s.min() <= 0 or cone <= 0:
+        return np.inf
+    return -t * (c @ x) - np.log(s).sum() - np.log(cone)
+
+x, t = np.array([0.3, 0.4]), 0.5               #@1
+while 5 / t > 0.01:                            #@2
+    for _ in range(30):
+        s, cone = b - A @ x, limit**2 - x @ Q @ x    #@3
+        q = 2 * Q @ x / cone
+        g = -t * c + A.T @ (1 / s) + q
+        H = A.T @ ((1 / s**2)[:, None] * A) + 2 * Q / cone + np.outer(q, q)
+        d = np.linalg.solve(H, -g)             #@4
+        if -g @ d < 1e-6:
+            break
+        a = 1.0
+        while phi(x + a*d, t) > phi(x, t) + 0.1 * a * (g @ d):
+            a = a / 2
+        x = x + a * d                          #@5
+    t = t * 4                                  #@6
+print("買法：", x.round(3), " 報酬：", round(c @ x, 3), " 風險：", round(np.linalg.norm(L @ x), 3))
+""",
+    pseudo=["從安全範圍內的 x 出發，t 先取小", "重複，直到誤差上限夠小：", "    算餘額：離直牆多遠、離甜筒邊緣多遠", "    用牛頓法算出方向 d（報酬拉力 + 兩種推力）", "    x ← x + a × d，不可以跑出甜筒", "    t ← 4t（推力關小一點）"],
+    cap={1: "綠色是可以買的範圍：風險不超過 1.6，而且不超過預算。先少買一點，從 ({x[0]:.1f}, {x[1]:.1f}) 出發。", 2: "t = {t:g}，報酬離最佳值最多還差 {5/t:.3g}。", 3: "現在的風險是 {np.linalg.norm(L @ x):.3f}，離上限還有 {limit - np.linalg.norm(L @ x):.3g}。右邊的點就是在甜筒裡的位置。",
+         4: "報酬往右上拉，甜筒邊緣往內推，合起來的方向是 ({d[0]:.2f}, {d[1]:.2f})。", 5: "買法變成 ({x[0]:.3f}, {x[1]:.3f})，報酬 {c@x:.3f}，風險 {np.linalg.norm(L @ x):.3f}。", 6: "站穩了，把 t 加大到 {t:g}，推力相對變弱，可以更靠近邊緣。"},
+    vars=["t", "x", ("報酬", "c @ x"), ("風險 ‖Lx‖", "np.linalg.norm(L @ x)"), ("誤差上限", "5/t")],
+    fold=("t > 0.5", {5, 6}),
+    view=socp_view, base=OP.base,
+)
+
+
+def sdp_view(ns, M):
+    p = ns["_p"]
+    X = ns["X"] + ns["U"] if p == 3 else ns["Z"]
+    w, V = np.linalg.eigh(ns["Z"])
+    G = V[:, -2:] * np.sqrt(np.maximum(w[-2:], 0))
+    turn = np.eye(2)
+    if "G" in M:                                     # 轉到和上一格對齊，才不會亂跳
+        a, _, b = np.linalg.svd(G.T @ M["G"])
+        turn = a @ b
+        G = G @ turn
+    M["G"] = G
+    cx, cy, r = 160, 206, 118
+    pts = [(cx + r * g[0], cy - r * g[1]) for g in G]
+    side = ns["side"] if p == 6 else [1] * 5
+    out = [E("circ", cx, cy, r, r, 0, "line", ""), T("ti", cx, 30, "每個點變成一支箭頭", 13, "muted")]
+    for i in range(5):
+        j = (i + 1) % 5
+        cut = p == 6 and side[i] != side[j]
+        out.append(P(f"e{i}", [pts[i], pts[j]], "acc" if cut else "line", 4 if cut else 2))
+    if p == 6:
+        q = ns["normal"][-2:] @ turn
+        d = np.array([-q[1], q[0]]) / np.hypot(*q)
+        out.append(P("hp", [(cx - 145 * d[0], cy + 145 * d[1]), (cx + 145 * d[0], cy - 145 * d[1])], "gold", 3, "", "7 5"))
+    for i, (x, y) in enumerate(pts):
+        col = "blue" if side[i] > 0 else "purple"
+        out += [P(f"v{i}", [(cx, cy), (x, y)], col, 2.5)]
+    for i, (x, y) in enumerate(pts):
+        col = "blue" if side[i] > 0 else "purple"
+        out += [C(f"n{i}", x, y, 12, col), T(f"t{i}", x, y + 5, i + 1, 13, "#fff", "middle", 1)]
+    ev = np.linalg.eigvalsh(X)[::-1]
+    out += [T("et", 415, 30, "矩陣的五個特徵值", 13, "muted"), P("e0", [(322, 200), (508, 200)], "muted", 1.2)]
+    for i, v in enumerate(ev):
+        h = float(np.clip(v, -2.2, 4.2)) * 34
+        out += [R(f"b{i}", 328 + i * 36, 200 - max(h, 0), 28, max(abs(h), 1), "acc" if v < -1e-9 else "green", "", .85, 3),
+                T(f"bt{i}", 342 + i * 36, 200 - h - 6 if h >= 0 else 200 - h + 15, f"{0 if abs(v) < .005 else v:.2f}", 11, "acc" if v < -1e-9 else "ink")]
+    out.append(T("ev", 415, 320, f"{'上限' if p == 6 else '目前估計'}：{2.5 - .5 * float((ns['C'] * ns['Z']).sum()):.3f} 條", 15, "gold", "middle", 1))
+    if p == 6:
+        out.append(T("cv", 415, 348, f"真的切斷：{ns['cut']} 條", 15, "acc", "middle", 1))
+    return out
+
+
+SDP = dict(
+    id="sdp", name="半正定規劃 SDP", en="Semidefinite Programming", year="1990 年代",
+    plain="要找的不是一串數字，而是一整張矩陣，而且這張矩陣不能有負的特徵值。",
+    yes=["控制理論、感測器定位", "替很難的組合問題算出好的界限（例如 Max-Cut）"],
+    no=["矩陣上千維時，記憶體與時間都很吃緊"],
+    ug="五個點圍成一圈，要分成兩隊，讓「兩端不同隊」的連線越多越好（Max-Cut）。直接選很難，所以先放寬：每個點變成一支箭頭，相連的箭頭盡量指向相反方向，最後再切一刀分隊。",
+    grad="放寬：最大化 Σ(1 − Xᵢⱼ)/2，限制 Xᵢᵢ = 1、X ⪰ 0。拿掉 rank(X) = 1 的條件才變成凸問題，所以得到的是上限。投影到半正定錐就是把負的特徵值改成 0，每次 O(n³)。",
+    phd="Goemans–Williamson（1995）用隨機超平面捨入，期望值至少是最佳值的 0.878 倍；若唯一遊戲猜想成立，這個比例無法改進。Barvinok–Pataki 保證存在秩 r 的解，r(r+1)/2 ≤ m，這是 Burer–Monteiro 低秩分解的依據。",
+    pro="先確認能不能寫成 LP 或 SOCP，它們快很多。中小規模用 MOSEK 或 Clarabel 的內點法；大規模用 SCS 這類一階方法，精度較低，但省記憶體。",
+    lib="X = cvxpy.Variable((n, n), PSD=True)",
+    quiz=dict(q="SDP 算出上限約 4.52 條，真正的最佳解最多可能是幾條？", opts=["5 條", "4 條", "4.52 條"], a=1,
+              why="切斷的線一定是整數，而且不會超過 4.52，所以最多 4 條。又真的找得到 4 條的切法，就證明它是最佳解。"),
+    code="""
+import numpy as np
+n = 5
+edges = [(i, (i + 1) % n) for i in range(n)]      # 五個點圍成一圈
+C = np.zeros((n, n))
+for i, j in edges:
+    C[i, j] = C[j, i] = 0.5                       # 目標：讓 Σ C·X 最小
+
+Z, U = np.eye(n), np.zeros((n, n))                #@1
+for k in range(1, 100):
+    old, X = Z, Z - U - C
+    np.fill_diagonal(X, 1)                        #@2
+    w, V = np.linalg.eigh(X + U)                  #@3
+    Z = (V * np.maximum(w, 0)) @ V.T              #@4
+    U = U + X - Z                                 #@5
+    if max(np.abs(X - Z).max(), np.abs(Z - old).max()) < 1e-4:
+        break                                     # 兩邊一致，而且不再變動
+bound = sum((1 - Z[i, j]) / 2 for i, j in edges)
+
+w, V = np.linalg.eigh(Z)                          # 切一刀分成兩隊
+arrows = V * np.sqrt(np.maximum(w, 0))
+rng = np.random.default_rng(4)
+for trial in range(3):
+    normal = rng.standard_normal(n)
+    side = np.sign(arrows @ normal)
+    cut = sum(side[i] != side[j] for i, j in edges)     #@6
+print("上限：", round(bound, 3), " 切斷：", cut, " 分隊：", side)
+""",
+    pseudo=["Z ← 單位矩陣，欠帳 U ← 0", "重複：X ← 讓目標變小，並把對角線設回 1", "    把 X + U 拆成特徵值與特徵向量", "    負的特徵值改成 0，組回矩陣 Z", "    U ← U + (X − Z)（把差距記帳）", "切一刀：隨機選一條線，依左右兩邊分隊"],
+    cap={1: "右邊是矩陣的五個特徵值，左邊是箭頭（只畫最重要的兩個方向，所以有三支先疊在中間）。灰線是相連的點。", 2: "第 {k} 輪：讓相連的箭頭更相反，並把對角線設回 1。", 3: lambda n: "拆出特徵值，" + (f"有 {int((n['w'] < -1e-9).sum())} 個是負的（橘色），不合格。" if (n["w"] < -1e-9).any() else "都不是負的。"), 4: lambda n: "把負的改成 0，箭頭重新排好。" if (n["w"] < -1e-9).any() else "沒有負的，不用改。", 5: "第 {k} 輪結束，兩邊最多還差 {np.abs(X - Z).max():.3f}。",
+         6: lambda n: f"第 {n['trial'] + 1} 次隨機切一刀，切斷 {n['cut']} 條線（橘色）。" + (f"上限是 {n['bound']:.2f}，條數又是整數，所以 4 條就是最好的。" if n["cut"] == 4 else "這刀切得不好，多試幾次就好。")},
+    vars=[("第幾輪 k", "k"), ("特徵值", "w"), ("最大差距", "np.abs(X - Z).max()"), ("切斷幾條", "cut"), ("分隊", "side")],
+    fold=("'k' in globals() and k > 3 and 'arrows' not in globals()", {5}),
+    view=sdp_view, base=[],
+)
+
+BMP = Plane((-.08, 1.12), (-.6, 7), xl="y（機器開多少）", yl="x（自己做幾件）", Rm=216)
+
+
+def bigm_view(ns, M):
+    m = ns.get("big")
+    out = [T("ht", 430, 34, "LP 算出的最低成本", 13, "muted"), P("h16", [(360 + 16 * 7, 46), (360 + 16 * 7, 330)], "green", 2, "", "5 4"), T("h16t", 360 + 16 * 7, 348, "真正 16", 12, "green", "middle", 1)]
+    done = M.setdefault("d", {})
+    if m is not None:
+        if m >= 6:
+            poly = [(0, 0), (6 / m, 6), (1, 6), (1, 0)]
+        else:
+            poly = [(0, 0), (1, m), (1, m), (1, 0)]
+        out.append(P("lp", BMP.pts(poly), "blue", 2, "blue", "", .18))
+        if ns["_p"] == 4:
+            done[m] = float(ns["relax"].fun)
+    for i, (k, v) in enumerate(done.items()):
+        y = 58 + 44 * i
+        out += [T(f"m{k}", 350, y + 16, f"M={k}", 12, "ink", "end", int(k == m)), R(f"r{k}", 360, y, 7 * v, 24, "acc" if k == m else "blue", "", .8, 4), T(f"v{k}", 354 + 7 * v, y + 17, f"{v:.1f}", 12, "#fff", "end", 1)]
+    out += [P("s1", BMP.pts([(1, 0), (1, 6)]), "green", 6), C("s0", *BMP.pt((0, 0)), 7, "green")]
+    if m is not None and ns["_p"] >= 4:
+        out.append(C("sol", *BMP.pt((ns["relax"].x[0], ns["relax"].x[1])), 8, "acc"))
+    if ns["_p"] == 5:
+        out.append(C("mip", *BMP.pt((ns["exact"].x[0], ns["exact"].x[1])), 12, "none", "ink"))
+    return out
+
+
+BIGM = dict(
+    id="bigm", name="Big-M 建模", en="Big-M Formulation", year="1950 年代", lesson="big-m.html",
+    plain="用一個很大的數字當閘門：開關打開，限制生效；開關關上，限制形同不存在。",
+    yes=["「如果開機，才有產量」這類邏輯", "把工單先後順序寫成 MILP"],
+    no=["M 取太大：界限變鬆、數值不穩"],
+    ug="要交 6 件貨。開機費 10 元，自己做每件 1 元，外包每件 4 元。限制 x ≤ M × y：y = 0 不能做，y = 1 才能做。M 太大時，LP 會說「機器只開 0.06 台就好」，算出假的低成本。",
+    grad="LP 鬆弛的 y = x/M，所以固定成本只算到 x/M 的比例。M 取 x 的最小合法上界時，這條限制最緊；本例取 6 剛好得到整數凸包，LP 直接給出整數解。",
+    phd="多個 Big-M 合在一起，通常不是凸包。析取規劃（Balas）的延伸寫法是理想寫法（ideal），代價是變數變多；非線性成本可用透視函數（perspective）加強。Vielma（2015）整理了各種寫法的大小與強度取捨。",
+    pro="M 要取能保證正確的最小值。求解器的整數容許誤差約 1e-5，M = 10⁶ 時，y = 0.00001 就能偷偷生產 10 件。Gurobi 可直接寫指示限制，不必自己選 M。",
+    lib="model.addGenConstrIndicator(y, True, x <= cap)",
+    quiz=dict(q="M = 4 時，為什麼算出來的成本是錯的？", opts=["求解器有誤差", "它把「自己做 6 件」這個合法的方案擋掉了", "LP 界限太鬆"], a=1,
+              why="M 太小，y = 1 時最多只能做 4 件，真正最好的方案被排除。太大會慢，太小會錯。"),
+    code="""
+import numpy as np
+from scipy.optimize import linprog, milp, LinearConstraint, Bounds
+
+cost = [10, 1, 4]                        # y 開機費、x 自己做一件、z 外包一件
+demand = 6                               #@1
+report = {}
+for big in [100, 40, 20, 10, 6, 4]:        #@2
+    A = [[-big, 1, 0]]                   # x − M·y ≤ 0：沒開機就不能做  #@3
+    relax = linprog(cost, A_ub=A, b_ub=[0], A_eq=[[0, 1, 1]], b_eq=[demand],
+                    bounds=[(0, 1), (0, None), (0, None)])      #@4
+    exact = milp(cost, integrality=[1, 0, 0], bounds=Bounds(0, [1, np.inf, np.inf]),
+                 constraints=[LinearConstraint(A, ub=0),
+                              LinearConstraint([[0, 1, 1]], demand, demand)])   #@5
+    report[big] = round(relax.fun, 2), round(exact.fun, 2)
+print("M：(LP 界限, 整數最佳成本)", report)
+""",
+    pseudo=["需求 6 件；開機 10 元，自己做 1 元，外包 4 元", "對每一種 M：", "    寫下閘門限制 x ≤ M × y", "    先當作 y 可以是小數，解 LP，得到成本的下界", "    再要求 y 是 0 或 1，解 MILP，得到真正的成本"],
+    cap={1: "綠色是合法的方案：沒開機（左下角的點），或開機後做 0 到 6 件（右邊的線）。", 2: "把 M 設成 {big}。", 3: lambda n: "藍色是 LP 看到的範圍。" + ("它包住綠色，左邊多出來的部分都是「假的方案」。" if n["big"] > 6 else "它剛好是包住綠色的最小範圍，不能再緊了。" if n["big"] == 6 else "糟糕，右上角那段綠色跑到藍色外面了！"),
+         4: lambda n: f"LP 說機器開 {n['relax'].x[0]:.2f} 台就好，成本 {n['relax'].fun:.1f}。" + ("比真正的 16 低很多，界限很鬆。" if n["relax"].fun < 11 else "越來越接近真正的 16。" if n["relax"].fun < 15.9 else "y 剛好是整數，界限完全貼緊！" if n["big"] == 6 else ""),
+         5: lambda n: f"要求整數後，成本是 {n['exact'].fun:.0f}。" + ("和 LP 之間的差距，要靠分支定界慢慢補。" if n["big"] > 6 else "和 LP 一樣，不用分支就解完了。" if n["big"] == 6 else "錯了！M 太小，把真正最好的方案（16 元）也擋掉了。")},
+    vars=[("M", "big"), ("LP 的 y", "relax.x[0]"), ("LP 的 x", "relax.x[1]"), ("LP 成本", "relax.fun"), ("真正成本", "exact.fun")],
+    view=bigm_view, base=BMP.base,
+)
+
+term = lambda a: " + ".join(("" if v == 1 else f"{v:g}") + s for v, s in zip(a, "xy") if v)
+BCP = Plane((-.4, 6.4), (-.4, 4.8), Rm=196)
+BCP.base += [C("", *BCP.pt((x, y)), 5, "ink" if 6 * x + 4 * y <= 35 and 2 * x + 7 * y <= 30 else "line") for x in range(7) for y in range(5)]
+
+
+def bcut_view(ns, M):
+    p, path = ns["_p"], ns.get("path")
+    tree = M.setdefault("t", {"": ["?", "soft"]})
+    if path is not None and p > 1:
+        nd = tree.setdefault(path, ["?", "soft"])
+        if p == 3:
+            nd[0] = "無解" if ns["ub"] < 0 else f"≤ {ns['ub']:.0f}"
+        if p == 5 and ns["_in"]:
+            nd[1] = "line"
+        if p == 6:
+            for v in tree.values():
+                v[1] = "cream" if v[1] == "green" else v[1]
+            nd[:] = [f"= {ns['ub']:.0f}", "green"]
+        if p == 7:
+            nd[1] = "cream"
+            tree.setdefault(path + "L", ["?", "soft"])
+            tree.setdefault(path + "R", ["?", "soft"])
+    out = []
+    if "A" in ns:
+        A2, b2 = np.vstack([ns["A"], [[-1, 0], [0, -1]]]), np.r_[ns["b"], 0, 0]
+        pg = clip_poly(A2, b2, (-1, 9, -1, 9))
+        if len(pg) > 1:
+            out.append(P("poly", BCP.pts(pg), "blue", 2.5, "blue", "", .18))
+        if p == 4:
+            a, r = ns["cut"]
+            d = np.array([-a[1], a[0]])
+            q = a * r / (a @ a)
+            out.append(P("cut", BCP.pts([q - 9 * d, q + 9 * d]), "acc", 3, "", "7 5"))
+    if p >= 3 and ns.get("x") is not None:
+        out.append(C("now", *BCP.pt(ns["x"]), 8, "acc"))
+    pos = lambda s: (424 + sum((-1 if ch == "L" else 1) * (44, 34, 20)[i] for i, ch in enumerate(s)), 76 + 76 * len(s))
+    for s in tree:
+        if s:
+            out.append(P("te" + s, [pos(s[:-1]), pos(s)], "muted", 1.6))
+    for s, (lab, fill) in tree.items():
+        x, y = pos(s)
+        out += [R("tr" + s, x - 27, y - 14, 54, 28, fill, "acc" if s == path and p > 1 else "ink", 1, 8), T("tt" + s, x, y + 5, lab, 13, "#fff" if fill == "green" else "muted" if fill == "line" else "ink", "middle", 1)]
+    return out + [T("inc", 424, 34, f"目前最好：{ns.get('best', 0):.0f}", 15, "green", "middle", 1), T("cc", 424, 372, f"已下 {ns.get('total', 0)} 刀", 13, "acc")]
+
+
+BCUT = dict(
+    id="bcut", name="分支切割", en="Branch and Cut", year="1987 起",
+    plain="一邊分叉、一邊下刀：在樹的每個節點先用割平面把範圍削緊，再決定要不要分支。",
+    yes=["現代 MILP 求解器的核心", "TSP、車輛路線這類有好割的問題"],
+    no=["自己從頭寫不划算，用求解器的 callback 就好"],
+    ug="左邊是目前節點的範圍，右邊是搜尋樹。先解 LP；帶小數就下刀，下到第二刀還不是整數，才分成兩邊。上界比不過手上的答案，就整枝剪掉。",
+    grad="割分兩種：全域割對整棵樹都有效；用到分支限制推出來的是局部割，只在那個子樹有效。下刀讓界限變緊，但 LP 也變大變慢，所以每個節點只下有限的幾輪。",
+    phd="Basu 等（2022）給出條件，證明割與分支合用，可以比單獨使用任何一種指數級地快。該選哪些割，至今沒有完整理論；近年有用強化學習與模仿學習選割的研究（如 Tang 等，2020）。",
+    pro="分支定界加上割平面，就是它。看 Gurobi 的 log：最後會列出每一類割各用了幾條。根節點的界限如果幾乎不動，先改建模，再考慮用 callback 加問題專屬的割。",
+    lib="model.optimize(callback)   # 在 MIPSOL 時呼叫 cbLazy 加割",
+    quiz=dict(q="為什麼不一直下刀，非要分支不可？", opts=["分支比較好寫", "下刀的效果會越來越小，LP 卻越來越大", "下刀會切到整數點"], a=1,
+              why="前幾刀通常很有效，後面每刀只削掉一點點。這時候換成分支，把範圍切成兩半，進展更快。"),
+    code="""
+import numpy as np
+from itertools import combinations, product
+from scipy.optimize import linprog
+
+c = np.array([4, 5])                                # 最大化 4x + 5y，x、y 是非負整數
+A0, b0 = np.array([[6, 4], [2, 7]], float), np.array([35, 30], float)
+
+def find_cut(A, b, x):                              # 找切得最深的 Chvátal–Gomory 割
+    cuts = [(np.floor(u * A[i] + v * A[j] + 1e-9), np.floor(u * b[i] + v * b[j] + 1e-9))
+            for i, j in combinations(range(len(b)), 2)
+            for u, v in product([0, 1/4, 1/3, 1/2, 2/3, 3/4], repeat=2)]
+    depth = [(a @ x - r) / max(1, np.linalg.norm(a)) for a, r in cuts]
+    k = int(np.argmax(depth))
+    return cuts[k] if depth[k] > 0.05 else None
+
+best, answer, total = 0, None, 0
+stack = [(A0, b0, "")]                              #@1
+while stack:
+    A, b, path = stack.pop()                        #@2
+    for cuts in range(3):
+        sol = linprog(-c, A_ub=A, b_ub=b)
+        x = sol.x
+        ub = np.floor(c @ x + 1e-6) if sol.success else -1      #@3
+        if ub <= best or np.abs(x - x.round()).max() < 1e-6 or cuts == 2:
+            break
+        cut = find_cut(A, b, x)
+        if cut is None:
+            break
+        A, b, total = np.vstack([A, cut[0]]), np.append(b, cut[1]), total + 1   #@4
+    if ub <= best:                                  #@5
+        continue
+    frac = np.abs(x - x.round())
+    if frac.max() < 1e-6:
+        best, answer = ub, x.round()                #@6
+        continue
+    j = int(frac.argmax())
+    e, lo = np.eye(2)[j], np.floor(x[j])
+    stack += [(np.vstack([A, e]), np.append(b, lo), path + "L"),
+              (np.vstack([A, -e]), np.append(b, -lo - 1), path + "R")]          #@7
+print("整數最佳解：", answer, " 目標值：", best, " 共下了", total, "刀")
+""",
+    pseudo=["待辦清單放進原問題", "重複：取出一個節點", "    解 LP，得到 x 和上界（目標值是整數，可以往下取整）", "    帶小數就下一刀，再解一次；每個節點最多兩刀", "    上界贏不了手上的答案？是就剪掉", "    x 是整數：更新最好的答案", "    還是帶小數：挑一個變數，分成 ≤ 和 ≥ 兩支"],
+    cap={1: "黑點是可行的整數解。右邊是搜尋樹，目前只有樹根。", 2: lambda n: "取出" + ("樹根。" if not n["path"] else "節點：" + "再".join("往左" if ch == "L" else "往右" for ch in n["path"]) + "的那一支。藍色是它的範圍。"),
+         3: lambda n: "這一支沒有任何可行點。" if n["ub"] < 0 else f"解 LP，最好的角落在 ({n['x'][0]:.2f}, {n['x'][1]:.2f})，上界 {n['ub']:.0f}。",
+         4: lambda n: f"帶小數，先下一刀：{term(n['cut'][0])} ≤ {n['cut'][1]:g}。沒有切到這一支裡的任何黑點。",
+         5: lambda n: f"上界 {n['ub']:.0f} 贏不了手上的 {n['best']:.0f}，整枝剪掉。" if n["_in"] else f"上界 {n['ub']:.0f} 比手上的 {n['best']:.0f} 好，留著。",
+         6: "剛好是整數！最好的答案更新成 {best:.0f}。", 7: "還是帶小數，改用分支：{'xy'[j]} ≤ {lo:.0f} 和 {'xy'[j]} ≥ {lo + 1:.0f}。"},
+    vars=[("節點", "path or '樹根'"), "x", ("上界", "ub"), ("最好", "best"), ("限制數", "len(b)"), ("待辦", "len(stack)")],
+    view=bcut_view, base=BCP.base,
+)
+
+NODES = [SIMPLEX, QP, SOCP, SDP, BNB, BIGM, CUT, BCUT, DIJ, BELL, MST, FLOW, DP, CP]

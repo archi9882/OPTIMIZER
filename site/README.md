@@ -77,7 +77,7 @@
 動畫是把範例程式真的執行一遍、逐行錄下來的，所以程式改了，動畫會跟著改。
 
 1. 在 `tools/world_tree/` 的 `grad.py`、`exact.py` 或 `dfo.py` 加一個節點：程式碼行尾寫 `#@n`，表示對應偽代碼第 n 行，執行完要拍一格；`view` 用 `viz.py` 的圖元畫出當下畫面
-2. 在 `content.py` 把 id 放進 `TRUNKS`，並補 `TRIES`。只有簡介、還沒有動畫的節點放在 `SUMMARY`，補完後要從那裡移走
+2. 在 `content.py` 把 id 放進 `TRUNKS`，並補 `TRIES`。目前 47 個節點都有動畫；新節點如果只先寫簡介，放在 `SUMMARY`，補完後要從那裡移走
 3. 執行 `python tools/build_world_tree.py --test`（需要 numpy、scipy、matplotlib、nbclient、ipykernel）
 
 ## 每題練習的 Colab

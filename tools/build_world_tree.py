@@ -8,6 +8,7 @@
 新增節點：在 grad.py／exact.py／dfo.py 加一個 dict（程式碼行尾用 #@n 對應偽代碼第 n 行），再把 id 放進 content.py 的 TRUNKS。
 """
 import json
+import os
 import pathlib
 import sys
 
@@ -176,20 +177,26 @@ def build():
 
 
 def test():
+    from concurrent.futures import ThreadPoolExecutor
     import nbformat
     from nbclient import NotebookClient
-    bad = 0
-    for s in FULL:
+
+    def check(s):
         nb = nbformat.read(ROOT / f"notebooks/world-tree/{s['id']}.ipynb", as_version=4)
         try:
             NotebookClient(nb, timeout=120, kernel_name="python3").execute()
             outs = [o for c in nb.cells if c.cell_type == "code" for o in c.outputs]
             assert any("text/html" in o.get("data", {}) for o in outs), "沒有動畫輸出"
             print("✓", s["id"], "".join(o.get("text", "") for o in outs).strip().split("\n")[-1])
+            return True
         except Exception as e:  # noqa: BLE001
-            bad += 1
             print("✗", s["id"], str(e)[-800:])
-    sys.exit(bool(bad))
+            return False
+
+    with ThreadPoolExecutor(os.cpu_count()) as pool:   # 每本 notebook 各自一個 kernel，可以同時跑
+        ok = list(pool.map(check, FULL))
+    print(f"{sum(ok)} / {len(ok)} 本通過")
+    sys.exit(not all(ok))
 
 
 if __name__ == "__main__":
