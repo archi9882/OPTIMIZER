@@ -13,7 +13,7 @@ Gogogo
 | `notebooks/` | 每一課的 notebook（`dijkstra`、`lp-vertex`、`big-m`、`optimizers`、`dfo-chooser`），與網站課程內容一致；`lesson_template.ipynb` 是新課範本 |
 | `notebooks/exercises/` | **每一題練習一本 notebook**（大學生／碩士生／博士生／實務，每課 12 題），含解題骨架、自動檢查、參考解答與迭代動畫；索引見 `notebooks/exercises/README.md` |
 | `tools/build_exercise_notebooks.py` | 從 `tools/exercise_specs_*.py` 產生練習 notebook；`--test` 會執行每題參考解答，確認答案和網站一致 |
-| `notebooks/world-tree/` | **最佳化演算法世界樹**的 notebook，28 個節點各一本：偽代碼、可執行的 Python、逐步動畫；索引見 `notebooks/world-tree/README.md` |
+| `notebooks/world-tree/` | **最佳化演算法世界樹**的 notebook，47 個節點各一本：偽代碼、可執行的 Python、逐步動畫；索引見 `notebooks/world-tree/README.md` |
 | `tools/build_world_tree.py` | 執行 `tools/world_tree/` 裡的演算法並逐行錄下過程，產生世界樹的網站動畫與 notebook；`--test` 會執行每本 notebook |
 | `requirements.txt` | 本機執行 notebook 需要的套件 |
 | `Dockerfile`、`docker-compose.yml` | 用 Docker 跑 JupyterLab 的本機環境 |
